@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Triple A Departmental Store — developed by Kirman Hilal</title>
+<title>triplea — developed by Kirman Hilal</title>
 <style>
   *, *::before, *::after { box-sizing: border-box; }
   :root {
@@ -445,6 +445,28 @@
   }
 
 
+
+  .shopkeeper-btn {
+    background: rgba(20, 184, 166, 0.2); color: #ccfbf1; border: 1px solid rgba(45, 212, 191, 0.65);
+    padding: 9px 13px; font-size: 12.5px; font-weight: 700; border-radius: 7px; cursor: pointer;
+  }
+  .shopkeeper-btn:hover { background: #0d9488; border-color: #0d9488; color: #fff; }
+
+  .sk-table-wrap { max-height: 56vh; overflow: auto; border: 1px solid var(--border); border-radius: 10px; background: #fff; margin-top: 8px; }
+  .sk-table { width: 100%; border-collapse: collapse; min-width: 680px; }
+  .sk-table th { background: #0f766e; color: #fff; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.06em; padding: 9px 10px; text-align: left; position: sticky; top: 0; z-index: 2; }
+  .sk-table td { padding: 9px 10px; border-bottom: 1px solid #f0ebe2; font-size: 13px; vertical-align: middle; }
+  .sk-price-cell { background: #f0fdfa !important; font-weight: 800; color: #0f766e; font-variant-numeric: tabular-nums; }
+  .sk-subtabs { display: flex; gap: 6px; margin-bottom: 10px; }
+  .sk-subtab { flex: 1; padding: 8px 10px; border-radius: 7px; border: 1px solid var(--border); background: #f5f2eb; color: var(--forest); font-weight: 700; font-size: 12.5px; cursor: pointer; }
+  .sk-subtab.active { background: #0f766e; color: #fff; border-color: #0f766e; }
+
+  .sk-banner {
+    background: #f0fdfa; border: 1.5px solid #14b8a6; color: #0f766e;
+    border-radius: 8px; padding: 8px 12px; font-size: 12.5px; font-weight: 700;
+    margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center;
+  }
+
   .owner-btn {
     background: rgba(245, 158, 11, 0.18); color: #fef3c7; border: 1px solid rgba(251, 191, 36, 0.6);
     padding: 9px 13px; font-size: 12.5px; font-weight: 700; border-radius: 7px; cursor: pointer;
@@ -620,7 +642,7 @@
       <div id="orderMetaErr" class="modal-err"></div>
       <div class="modal-btns">
         <button id="orderMetaCancel" class="m-cancel" type="button">Cancel</button>
-        <button id="orderMetaConfirm" class="m-ok" style="background:var(--wa-green);" type="button">Send Bill Photo to Owner</button>
+        <button id="orderMetaConfirm" class="m-ok" style="background:var(--wa-green);" type="button">Submit Bill Request</button>
       </div>
     </div>
   </div>
@@ -691,6 +713,16 @@
           <label for="fExp">Expiry (MM/YYYY)</label>
           <input id="fExp" type="text" placeholder="e.g. 08/2027 or —">
         </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="fSkDisc">Shopkeeper Discount (%)</label>
+            <input id="fSkDisc" type="number" min="0" max="90" step="0.5" placeholder="e.g. 8">
+          </div>
+          <div class="form-group">
+            <label for="fSkPrice">Shopkeeper Rate (₹)</label>
+            <input id="fSkPrice" type="number" min="0" step="0.01" placeholder="Optional override">
+          </div>
+        </div>
 
         <div id="itemFormErr" class="modal-err" style="text-align:left;"></div>
         <div id="dupWarnBox" class="dup-warn hidden">
@@ -750,7 +782,13 @@
     <div class="modal-card" style="max-width: 540px; text-align: left;">
       <h3 style="text-align:center;">Saved Order Bills (Owner Only)</h3>
       <p style="text-align:center; margin-bottom: 10px;">Every generated bill photo saved on this device.</p>
-      <div class="stock-admin-list" id="savedBillsList" style="padding: 8px; max-height: 58vh;"></div>
+      <div class="sk-subtabs" style="flex-wrap:wrap;">
+        <button id="billsTabPending" class="sk-subtab active" type="button">Pending Requests</button>
+        <button id="billsTabAccepted" class="sk-subtab" type="button">Accepted Bills</button>
+        <button id="billsTabRetail" class="sk-subtab" type="button">Customer Bills</button>
+        <button id="billsTabShopkeeper" class="sk-subtab" type="button">Shopkeeper Bills</button>
+      </div>
+      <div class="stock-admin-list" id="savedBillsList" style="padding: 8px; max-height: 54vh;"></div>
       <div class="modal-btns">
         <button id="clearSavedBillsBtn" class="m-cancel" type="button">Clear Saved Bills</button>
         <button id="ownerBillsCloseBtn" class="m-ok" type="button">Close</button>
@@ -802,11 +840,84 @@
     </div>
   </div>
 
+
+  <!-- Shopkeeper Wholesale Portal Modal (Password: SHOP@121) -->
+  <div id="shopkeeperModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card" style="max-width: 960px; width: 96vw; text-align: left;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+        <div>
+          <h3 style="margin:0;">triplea — Shopkeeper Wholesale Catalog</h3>
+          <p style="margin:2px 0 0; font-size:12px;">Wholesale rates replace retail prices for shopkeeper billing.</p>
+        </div>
+        <div class="sk-banner" style="margin:0;">
+          <span>SK Bill: <strong id="skSummaryBadge">0 items • ₹0</strong></span>
+        </div>
+      </div>
+      <input id="skSearchInput" class="search-input" type="text" placeholder="Search product, size, or category…" style="width:100%; margin-bottom:8px; padding:9px 12px; font-size:13.5px;">
+      <div class="sk-table-wrap">
+        <table class="sk-table">
+          <thead>
+            <tr>
+              <th style="width:5%;text-align:center;">#</th>
+              <th style="width:26%;">Product</th>
+              <th style="width:12%;text-align:center;">Size</th>
+              <th style="width:10%;text-align:right;">MRP</th>
+              <th style="width:13%;text-align:right;">Shopkeeper Price</th>
+              <th style="width:10%;text-align:center;">SK Off</th>
+              <th style="width:9%;text-align:center;">Stock</th>
+              <th style="width:15%;text-align:center;">Order</th>
+            </tr>
+          </thead>
+          <tbody id="skCatalogList"></tbody>
+        </table>
+      </div>
+      <div class="modal-btns" style="flex-wrap:wrap;">
+        <button id="skClearCartBtn" class="m-cancel" type="button">Reset</button>
+        <button id="skGenBillBtn" class="m-ok" style="background:#0f766e;" type="button">Request Shopkeeper Bill</button>
+        <button id="skCloseBtn" class="m-ok" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Shopkeeper Bill Details Modal (Selectable Payment Mode & Name) -->
+  <div id="skMetaModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card" style="max-width: 390px;">
+      <h3>Shopkeeper Bill Details</h3>
+      <p>Choose payment mode and enter shopkeeper name to generate the bill photo.</p>
+      <div class="form-group">
+        <label for="skCustNameInput">Shopkeeper / Store Name *</label>
+        <input id="skCustNameInput" type="text" placeholder="Enter shopkeeper or store name…" autocomplete="organization">
+      </div>
+      <div class="form-group">
+        <label>Payment Mode *</label>
+        <div class="pay-opts" id="skPayOpts">
+          <button type="button" class="pay-pill active" data-pay="Cash">Cash</button>
+          <button type="button" class="pay-pill" data-pay="Online / UPI">Online / UPI</button>
+          <button type="button" class="pay-pill" data-pay="Card">Card</button>
+          <button type="button" class="pay-pill khata" data-pay="Pending (Khatabook)">Pending (Khatabook)</button>
+        </div>
+      </div>
+      <div class="form-group" style="background:#f8fafc; border:1px dashed #94a3b8; border-radius:8px; padding:10px;">
+        <label style="display:flex; align-items:center; gap:8px; cursor:pointer; margin-bottom:0;">
+          <input id="skRequestExtraDiscChk" type="checkbox" style="width:17px; height:17px; accent-color:#0f5132; cursor:pointer;">
+          <span style="font-size:12.5px; color:#1c221f;">Request Extra Discount (Owner Approves on WhatsApp)</span>
+        </label>
+        <div style="font-size:11px; color:#64748b; margin-top:5px;">Your bill stays at regular wholesale price. If approved, the owner will send the updated final bill photo.</div>
+      </div>
+      <div id="skMetaErr" class="modal-err"></div>
+      <div class="modal-btns">
+        <button id="skMetaCancel" class="m-cancel" type="button">Cancel</button>
+        <button id="skMetaConfirm" class="m-ok" style="background:#0f766e;" type="button">Generate Bill Photo</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Uneditable Photo Bill Modal -->
   <div id="billModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="bill-card">
       <div class="bill-head">
-        <h3>Triple A Departmental Store</h3>
+        <h3>TRIPLE-A</h3>
         <div class="bill-meta" id="billMeta">Bill Photo • Uneditable</div>
       </div>
       <div class="bill-img-wrap">
@@ -815,8 +926,9 @@
       <div class="bill-note" style="padding: 4px 16px 6px;">Generated as an uneditable PNG photo &bull; Share directly on WhatsApp</div>
       <div class="bill-actions">
         <button id="billCloseBtn" class="m-cancel" type="button">Close</button>
+        <button id="billPrintBtn" class="btn-img" style="background:#122923;" type="button">Print Bill</button>
         <button id="billDownloadImgBtn" class="btn-img" type="button">Download Photo</button>
-        <button id="billWaBtn" class="btn-share" type="button">Share Bill Photo</button>
+        <button id="billWaBtn" class="btn-share" type="button">Share Bill</button>
       </div>
     </div>
   </div>
@@ -826,7 +938,7 @@
       <div class="hero-flex">
         <div>
           <div class="eyebrow i18n" data-en="Official Rate List" data-ur="سرکاری ریٹ لسٹ" data-ks="سرکٲری ریٹ لسٹ">Official Rate List</div>
-          <h1 class="i18n" data-en="Triple A Departmental Store" data-ur="ٹرپل اے ڈیپارٹمنٹل سٹور" data-ks="ٹرپل اے ڈیپارٹمنٹل سٹور">Triple A Departmental Store</h1>
+          <h1 class="i18n" data-en="triplea" data-ur="triplea" data-ks="triplea">triplea</h1>
         </div>
         <div class="hero-actions">
           
@@ -835,6 +947,7 @@
             <button class="lang-btn" type="button" data-lang="ur">اردو</button>
             <button class="lang-btn" type="button" data-lang="ks">کٲشُر</button>
           </div>
+          <button id="shopkeeperPortalBtn" class="shopkeeper-btn i18n" type="button" data-en="🔒 Shopkeeper" data-ur="🔒 دکاندار" data-ks="🔒 دُکاندار">🔒 Shopkeeper</button>
           <button id="manageCatalogBtn" class="owner-btn i18n" type="button" data-en="🔒 Add / Edit Item" data-ur="🔒 آئٹم شامل/ترمیم" data-ks="🔒 سامان جمع/تبدیل">🔒 Add / Edit Item</button>
           <button id="ownerBillsBtn" class="bills-btn i18n" type="button" data-en="🔒 Saved Bills" data-ur="🔒 محفوظ بل" data-ks="🔒 محفوظ بل">🔒 Saved Bills</button>
           <button id="endDayBtn" class="daybook-btn i18n" type="button" data-en="🔒 End Day" data-ur="🔒 دن ختم" data-ks="🔒 دۄہ ختم">🔒 End Day</button>
@@ -1326,8 +1439,8 @@
     </section>
     </div>
 
-    <div class="footer i18n" data-en="developed by Kirman Hilal • Triple A Departmental Store" data-ur="developed by Kirman Hilal • ٹرپل اے ڈیپارٹمنٹل سٹور" data-ks="developed by Kirman Hilal • ٹرپل اے ڈیپارٹمنٹل سٹور">
-      developed by Kirman Hilal &bull; Triple A Departmental Store
+    <div class="footer i18n" data-en="developed by Kirman Hilal • triplea" data-ur="developed by Kirman Hilal • triplea" data-ks="developed by Kirman Hilal • triplea">
+      developed by Kirman Hilal &bull; triplea
     </div>
   </main>
 
@@ -1337,7 +1450,7 @@
     <div class="wa-actions">
       <button id="waClearBtn" class="wa-clear-btn i18n" type="button" data-en="Reset" data-ur="صاف" data-ks="صاف">Reset</button>
       <button id="waBillBtn" class="wa-bill-btn i18n" type="button" data-en="View Bill" data-ur="بل دیکھیں" data-ks="بل وُچھِو">View Bill</button>
-      <button id="waSendBtn" class="wa-send-btn i18n" type="button" data-en="Send Bill Photo" data-ur="بل فوٹو بھیجیں" data-ks="بل فوٹو سوزِو">Send Bill Photo</button>
+      <button id="waSendBtn" class="wa-send-btn i18n" type="button" data-en="Request Bill" data-ur="بل کی درخواست" data-ks="بل درخواست">Request Bill</button>
     </div>
   </div>
 
@@ -1358,6 +1471,7 @@ const WHATSAPP_NUMBER = "";
 
 // 2. Password required to download/print the catalog PDF
 const PDF_PASSWORD = "TRIPLE121###";
+const SHOPKEEPER_PASSWORD = "SHOP@121";
 // =================================================
 
 // 1.5-second interactive tech splash screen
@@ -1466,7 +1580,8 @@ function openPwdModal(action = "pdf") {
 }
 function closePwdModal() { pwdModal.classList.add("hidden"); }
 function verifyPwd() {
-  if (pwdInput.value === PDF_PASSWORD) {
+  const expectedPwd = (pwdAction === "shopkeeper") ? SHOPKEEPER_PASSWORD : PDF_PASSWORD;
+  if (pwdInput.value === expectedPwd) {
     closePwdModal();
     if (pwdAction === "stock") {
       openStockModal();
@@ -1476,6 +1591,8 @@ function verifyPwd() {
       openOwnerBillsModal();
     } else if (pwdAction === "daybook") {
       openDaybookModal();
+    } else if (pwdAction === "shopkeeper") {
+      openShopkeeperModal();
     } else {
       document.body.classList.remove("printing-bill");
       setTimeout(() => window.print(), 120);
@@ -1486,6 +1603,7 @@ function verifyPwd() {
   }
 }
 printPdfBtn.addEventListener("click", () => openPwdModal("pdf"));
+document.getElementById("shopkeeperPortalBtn").addEventListener("click", () => openPwdModal("shopkeeper"));
 document.getElementById("manageCatalogBtn").addEventListener("click", () => openPwdModal("catalog"));
 document.getElementById("ownerBillsBtn").addEventListener("click", () => openPwdModal("bills"));
 document.getElementById("endDayBtn").addEventListener("click", () => openPwdModal("daybook"));
@@ -1774,7 +1892,7 @@ function generateBillCanvas(data) {
   ctx.fillText("OFFICIAL TAX / ORDER INVOICE", width / 2, 42);
   ctx.fillStyle = "#ffffff";
   ctx.font = "bold 30px Georgia, serif";
-  ctx.fillText("Triple A Departmental Store", width / 2, 78);
+  ctx.fillText("TRIPLE-A", width / 2, 78);
   ctx.fillStyle = "#cfe0da";
   ctx.font = "14px Arial, sans-serif";
   ctx.fillText("developed by Kirman Hilal  •  Verified Uneditable Bill Photo", width / 2, 102);
@@ -1924,7 +2042,7 @@ function generateBillCanvas(data) {
   ctx.textAlign = "center";
   ctx.fillStyle = "#6e655b";
   ctx.font = "italic 13px Georgia, serif";
-  ctx.fillText("Thank you for shopping at Triple A Departmental Store!", width / 2, height - 38);
+  ctx.fillText("Thank you for shopping at TRIPLE-A!", width / 2, height - 38);
   ctx.fillStyle = "#9e9386";
   ctx.font = "11px Arial, sans-serif";
   if (data.requestedExtraDisc && (!data.extraOff || data.extraOff <= 0)) {
@@ -1986,7 +2104,7 @@ function promptOrderMeta(action) {
   orderMetaErr.textContent = "";
   const confirmBtn = document.getElementById("orderMetaConfirm");
   if (confirmBtn) {
-    confirmBtn.textContent = pendingOrderAction === "view" ? "View Bill Photo" : "Send Bill Photo to Owner";
+    confirmBtn.textContent = pendingOrderAction === "view" ? "View Bill Photo" : "Submit Bill Request";
   }
   orderMetaModal.classList.remove("hidden");
   setTimeout(() => custNameInput.focus(), 80);
@@ -2019,24 +2137,10 @@ async function proceedAfterOrderMeta() {
     const canvas = generateBillCanvas(data);
     lastBillFilename = `${data.billNo}.png`;
     const dataUrl = canvas.toDataURL("image/png");
-    document.getElementById("billPreviewImg").src = dataUrl;
-    if (typeof saveBillToOwnerLog === "function") saveBillToOwnerLog(data, dataUrl);
-    document.getElementById("billMeta").textContent = `Bill #${data.billNo} • ${data.date}`;
-    const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
-    lastBillBlob = blob;
-
-    if (blob && navigator.canShare) {
-      const file = new File([blob], lastBillFilename, { type: "image/png" });
-      if (navigator.canShare({ files: [file] })) {
-        try {
-          await navigator.share({ files: [file] });
-          return;
-        } catch (err) {
-          if (err && err.name === "AbortError") return;
-        }
-      }
+    if (typeof savePendingBillRequest === "function") {
+      savePendingBillRequest(data, dataUrl, "customer");
     }
-    billModal.classList.remove("hidden");
+    showAdminToast("Bill request submitted — owner can accept in Saved Bills");
   } else {
     openBillModal();
   }
@@ -2084,35 +2188,78 @@ function sendOrderOnWhatsApp() {
   window.open(`${base}?text=${text}`, "_blank");
 }
 document.getElementById("waSendBtn").addEventListener("click", () => promptOrderMeta("share"));
-document.getElementById("billWaBtn").addEventListener("click", async () => {
+async function ensureBillBlobFromPreview() {
+  const img = document.getElementById("billPreviewImg");
+  if (img && img.src && img.src.startsWith("data:image/png")) {
+    try {
+      const res = await fetch(img.src);
+      const blob = await res.blob();
+      if (blob && blob.size > 0) {
+        lastBillBlob = blob;
+        return blob;
+      }
+    } catch (e) {}
+  }
   const data = buildOrderData();
-  if (data.rows.length === 0) return;
-  if (!lastBillBlob) {
+  if (data.rows && data.rows.length > 0) {
     const canvas = generateBillCanvas(data);
     lastBillFilename = `${data.billNo}.png`;
-    lastBillBlob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
+    const dataUrl = canvas.toDataURL("image/png");
+    if (img) img.src = dataUrl;
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
+    if (blob) lastBillBlob = blob;
+    return blob;
   }
-  if (lastBillBlob && navigator.canShare) {
-    const file = new File([lastBillBlob], lastBillFilename, { type: "image/png" });
-    if (navigator.canShare({ files: [file] })) {
+  return lastBillBlob;
+}
+
+async function shareCurrentBillPhoto() {
+  const img = document.getElementById("billPreviewImg");
+  const blob = await ensureBillBlobFromPreview();
+  const filename = lastBillFilename || "triplea-bill.png";
+
+  if (blob && typeof File !== "undefined" && navigator.share) {
+    const file = new File([blob], filename, { type: "image/png" });
+    let canShareFiles = false;
+    try {
+      canShareFiles = typeof navigator.canShare === "function" ? navigator.canShare({ files: [file] }) : true;
+    } catch (e) {
+      canShareFiles = false;
+    }
+    if (canShareFiles) {
       try {
-        await navigator.share({ files: [file] });
+        await navigator.share({
+          title: "triplea Bill",
+          files: [file]
+        });
+        showAdminToast("Bill photo shared");
         return;
       } catch (err) {
         if (err && err.name === "AbortError") return;
       }
     }
   }
-  // Never fall back to editable text: download the PNG photo instead
-  const img = document.getElementById("billPreviewImg");
+
+  // Fallback for desktop / browsers that block direct file sharing: download PNG + copy if supported
   if (img && img.src) {
     const a = document.createElement("a");
     a.href = img.src;
-    a.download = lastBillFilename;
+    a.download = filename;
+    document.body.appendChild(a);
     a.click();
-    alert("Your browser does not allow direct WhatsApp photo sharing. The uneditable bill photo has been downloaded—attach it from your Gallery in WhatsApp.");
+    a.remove();
   }
-});
+  if (blob && navigator.clipboard && typeof ClipboardItem !== "undefined") {
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+      showAdminToast("Bill PNG downloaded & copied");
+      return;
+    } catch (e) {}
+  }
+  showAdminToast("Bill PNG downloaded — attach in WhatsApp");
+}
+
+document.getElementById("billWaBtn").addEventListener("click", shareCurrentBillPhoto);
 
 function applyLanguage() {
   const isRtl = (lang === "ur" || lang === "ks");
@@ -2887,7 +3034,7 @@ function downloadDaybookPhoto() {
   ctx.fillStyle = "#e8cf9c"; ctx.font = "bold 14px Arial, sans-serif";
   ctx.fillText("END DAY — DAYBOOK REPORT", width / 2, 42);
   ctx.fillStyle = "#ffffff"; ctx.font = "bold 28px Georgia, serif";
-  ctx.fillText("Triple A Departmental Store", width / 2, 78);
+  ctx.fillText("TRIPLE-A", width / 2, 78);
 
   ctx.fillStyle = "#1c221f"; ctx.font = "bold 15px Arial, sans-serif";
   ctx.fillText(`Date: ${db.dateStr}   •   Bills: ${db.totalBills}   •   Total Qty: ${db.totalQty}`, width / 2, 142);
@@ -2959,7 +3106,9 @@ const MODAL_ORDER = [
   "stockModal",
   "catalogAdminModal",
   "ownerBillsModal",
-  "daybookModal"
+  "daybookModal",
+  "shopkeeperModal",
+  "skMetaModal"
 ];
 
 let __allowRealExit = false;
@@ -3175,6 +3324,583 @@ if (exitModal) {
   exitModal.addEventListener("click", e => {
     if (e.target === exitModal) exitModal.classList.add("hidden");
   });
+}
+
+
+// ================= SHOPKEEPER WHOLESALE (SHOP@121) =================
+const SK_RATES_KEY = "triplea_shopkeeper_rates_v1";
+const SK_BILLS_LOG_KEY = "triplea_shopkeeper_bills_log_v1";
+const fSkDisc = document.getElementById("fSkDisc");
+const fSkPrice = document.getElementById("fSkPrice");
+const skCart = {};
+let activeBillsTab = "retail"; // "retail" | "shopkeeper"
+
+function loadShopkeeperRates() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SK_RATES_KEY) || "{}");
+    document.querySelectorAll(".product-row").forEach(tr => {
+      const rec = saved[tr.dataset.id];
+      if (rec) {
+        if (rec.disc !== undefined) tr.dataset.skDisc = String(rec.disc);
+        if (rec.price !== undefined) tr.dataset.skPrice = String(rec.price);
+      }
+    });
+  } catch (e) {}
+}
+
+function saveShopkeeperRate(id, disc, price) {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SK_RATES_KEY) || "{}");
+    saved[id] = { disc: disc || "", price: price || "" };
+    localStorage.setItem(SK_RATES_KEY, JSON.stringify(saved));
+  } catch (e) {}
+}
+
+function computeShopkeeperUnitPrice(tr) {
+  const customPrice = tr.dataset.skPrice ? parseFloat(tr.dataset.skPrice) : NaN;
+  if (!Number.isNaN(customPrice) && customPrice > 0) return customPrice;
+  const baseSp = tr.dataset.sp ? parseFloat(tr.dataset.sp) : (tr.dataset.mrp ? parseFloat(tr.dataset.mrp) : 0);
+  const discPct = tr.dataset.skDisc ? parseFloat(tr.dataset.skDisc) : 0;
+  if (baseSp <= 0) return 0;
+  if (!Number.isNaN(discPct) && discPct > 0) {
+    return Number((baseSp * (1 - discPct / 100)).toFixed(2));
+  }
+  return baseSp;
+}
+
+function loadShopkeeperBillsLog() {
+  try { return JSON.parse(localStorage.getItem(SK_BILLS_LOG_KEY) || "[]"); }
+  catch (e) { return []; }
+}
+
+function saveShopkeeperBillToLog(data, dataUrl) {
+  try {
+    const log = loadShopkeeperBillsLog();
+    const existingIdx = log.findIndex(b => b.billNo === data.billNo);
+    const entry = {
+      billNo: data.billNo,
+      date: data.date,
+      customerName: data.customerName || "Shopkeeper",
+      paymentMode: data.paymentMode || "Cash",
+      billType: "shopkeeper",
+      totalQty: data.totalQty,
+      totalSp: data.totalSp,
+      subtotalSp: data.subtotalSp || data.totalSp,
+      extraOff: data.extraOff || 0,
+      totalSavings: data.totalSavings || 0,
+      rows: data.rows,
+      imgDataUrl: dataUrl
+    };
+    if (existingIdx >= 0) log[existingIdx] = entry;
+    else log.unshift(entry);
+    localStorage.setItem(SK_BILLS_LOG_KEY, JSON.stringify(log));
+  } catch (e) {}
+}
+
+// Hook into catalog item form open/edit/save
+const __origOpenCatalogAdmin = openCatalogAdminModal;
+openCatalogAdminModal = function(tab = "add") {
+  __origOpenCatalogAdmin(tab);
+  if (fSkDisc) fSkDisc.value = "";
+  if (fSkPrice) fSkPrice.value = "";
+};
+
+document.getElementById("itemFormSaveBtn").addEventListener("click", () => {
+  const id = editItemId.value;
+  const discVal = fSkDisc ? fSkDisc.value.trim() : "";
+  const priceVal = fSkPrice ? fSkPrice.value.trim() : "";
+  if (id) {
+    const tr = document.querySelector(`.product-row[data-id="${id}"]`);
+    if (tr) {
+      tr.dataset.skDisc = discVal;
+      tr.dataset.skPrice = priceVal;
+      saveShopkeeperRate(id, discVal, priceVal);
+    }
+  } else {
+    const rows = Array.from(document.querySelectorAll(".product-row"));
+    const last = rows[rows.length - 1];
+    if (last && last.dataset.id && last.dataset.id.startsWith("custom-")) {
+      last.dataset.skDisc = discVal;
+      last.dataset.skPrice = priceVal;
+      saveShopkeeperRate(last.dataset.id, discVal, priceVal);
+    }
+  }
+}, true);
+
+document.addEventListener("click", e => {
+  const btn = e.target.closest("[data-edit-id]");
+  if (!btn) return;
+  const tr = document.querySelector(`.product-row[data-id="${btn.dataset.editId}"]`);
+  if (!tr) return;
+  setTimeout(() => {
+    if (fSkDisc) fSkDisc.value = tr.dataset.skDisc || "";
+    if (fSkPrice) fSkPrice.value = tr.dataset.skPrice || "";
+  }, 20);
+});
+
+const shopkeeperModal = document.getElementById("shopkeeperModal");
+function updateSkSummary() {
+  let qty = 0, total = 0;
+  Object.entries(skCart).forEach(([id, q]) => {
+    if (q <= 0) return;
+    const tr = document.querySelector(`.product-row[data-id="${id}"]`);
+    if (!tr) return;
+    qty += q;
+    total += computeShopkeeperUnitPrice(tr) * q;
+  });
+  const badge = document.getElementById("skSummaryBadge");
+  if (badge) badge.textContent = `${qty} items • ₹${total.toFixed(2).replace(/\.00$/, "")}`;
+}
+
+function openShopkeeperModal() {
+  const tbody = document.getElementById("skCatalogList");
+  const rows = Array.from(document.querySelectorAll(".product-row"));
+  tbody.innerHTML = rows.map((tr, i) => {
+    const id = tr.dataset.id;
+    const skPrice = computeShopkeeperUnitPrice(tr);
+    const mrp = tr.dataset.mrp ? `₹${tr.dataset.mrp}` : "—";
+    const disc = tr.dataset.skDisc ? `${tr.dataset.skDisc}% OFF` : "—";
+    const stock = parseInt(tr.dataset.stock || "0", 10);
+    const q = skCart[id] || 0;
+    return `
+      <tr class="sk-row" data-search="${(tr.dataset.search || "").toLowerCase()}">
+        <td class="ctr idx-cell">${String(i + 1).padStart(2, "0")}</td>
+        <td class="name-cell">${tr.dataset.name}<br><span style="font-size:11px;color:#6e655b;font-weight:500;">${tr.dataset.cat}</span></td>
+        <td class="ctr"><span class="size-pill">${tr.dataset.size}</span></td>
+        <td class="num mrp-cell">${mrp}</td>
+        <td class="num sk-price-cell">₹${skPrice}</td>
+        <td class="ctr"><span class="badge-disc">${disc}</span></td>
+        <td class="ctr"><span class="stock-pill">${stock}</span></td>
+        <td class="ctr">
+          <div class="qty-box">
+            <button class="qty-btn minus" type="button" data-sk-minus="${id}">−</button>
+            <span class="qty-val" id="sk-qty-${id}">${q}</span>
+            <button class="qty-btn plus" type="button" data-sk-plus="${id}">+</button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join("");
+
+  tbody.querySelectorAll("[data-sk-plus]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const id = btn.dataset.skPlus;
+      skCart[id] = (skCart[id] || 0) + 1;
+      const el = document.getElementById("sk-qty-" + id);
+      if (el) el.textContent = skCart[id];
+      updateSkSummary();
+    });
+  });
+  tbody.querySelectorAll("[data-sk-minus]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const id = btn.dataset.skMinus;
+      skCart[id] = Math.max(0, (skCart[id] || 0) - 1);
+      const el = document.getElementById("sk-qty-" + id);
+      if (el) el.textContent = skCart[id];
+      updateSkSummary();
+    });
+  });
+
+  const sInp = document.getElementById("skSearchInput");
+  if (sInp) {
+    sInp.value = "";
+    sInp.oninput = () => {
+      const q = sInp.value.trim().toLowerCase();
+      tbody.querySelectorAll(".sk-row").forEach(r => {
+        r.style.display = (!q || r.dataset.search.includes(q)) ? "" : "none";
+      });
+    };
+  }
+  updateSkSummary();
+  shopkeeperModal.classList.remove("hidden");
+}
+
+document.getElementById("skClearCartBtn").addEventListener("click", () => {
+  Object.keys(skCart).forEach(k => {
+    skCart[k] = 0;
+    const el = document.getElementById("sk-qty-" + k);
+    if (el) el.textContent = "0";
+  });
+  updateSkSummary();
+});
+
+const skMetaModal = document.getElementById("skMetaModal");
+const skCustNameInput = document.getElementById("skCustNameInput");
+const skExtraOffInput = document.getElementById("skExtraOffInput");
+const skMetaErr = document.getElementById("skMetaErr");
+let selectedSkPayMode = "Cash";
+
+document.querySelectorAll("#skPayOpts .pay-pill").forEach(btn => {
+  btn.addEventListener("click", () => {
+    selectedSkPayMode = btn.dataset.pay;
+    document.querySelectorAll("#skPayOpts .pay-pill").forEach(p => p.classList.toggle("active", p === btn));
+  });
+});
+
+document.getElementById("skGenBillBtn").addEventListener("click", () => {
+  const hasAny = Object.values(skCart).some(q => q > 0);
+  if (!hasAny) {
+    showAdminToast("Select at least 1 shopkeeper item");
+    return;
+  }
+  skMetaErr.textContent = "";
+  const skReqChk = document.getElementById("skRequestExtraDiscChk");
+  if (skReqChk) skReqChk.checked = false;
+  skMetaModal.classList.remove("hidden");
+  setTimeout(() => skCustNameInput.focus(), 80);
+});
+
+document.getElementById("skMetaCancel").addEventListener("click", () => skMetaModal.classList.add("hidden"));
+skMetaModal.addEventListener("click", e => { if (e.target === skMetaModal) skMetaModal.classList.add("hidden"); });
+
+document.getElementById("skMetaConfirm").addEventListener("click", () => {
+  const shopName = skCustNameInput.value.trim();
+  if (!shopName) {
+    skMetaErr.textContent = "Please enter shopkeeper or store name.";
+    skCustNameInput.focus();
+    return;
+  }
+  const skRows = [];
+  let totalQty = 0, totalMrp = 0, totalSk = 0;
+  Object.entries(skCart).forEach(([id, q]) => {
+    if (q <= 0) return;
+    const tr = document.querySelector(`.product-row[data-id="${id}"]`);
+    if (!tr) return;
+    const unit = computeShopkeeperUnitPrice(tr);
+    const mrp = tr.dataset.mrp ? parseFloat(tr.dataset.mrp) : null;
+    totalQty += q;
+    if (mrp !== null) totalMrp += mrp * q;
+    totalSk += unit * q;
+    skRows.push({ name: tr.dataset.name, size: tr.dataset.size, qty: q, mrp, sp: unit, lineTotal: Number((unit * q).toFixed(2)) });
+  });
+  if (skRows.length === 0) return;
+
+  const skReqChk = document.getElementById("skRequestExtraDiscChk");
+  const requestedExtraDisc = Boolean(skReqChk && skReqChk.checked);
+  const extraOff = 0;
+  const finalSk = totalSk;
+  const now = new Date();
+  const billNo = "SK-" + now.getFullYear().toString().slice(-2) +
+    String(now.getMonth() + 1).padStart(2, "0") +
+    String(now.getDate()).padStart(2, "0") + "-" +
+    Math.floor(1000 + Math.random() * 9000);
+  const dateStr = now.toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  const data = {
+    billNo,
+    date: dateStr,
+    customerName: `${shopName} (Shopkeeper)`,
+    paymentMode: selectedSkPayMode,
+    requestedExtraDisc,
+    rows: skRows,
+    totalQty,
+    totalMrp,
+    totalSp: Number(finalSk.toFixed(2)),
+    subtotalSp: Number(totalSk.toFixed(2)),
+    extraOff,
+    totalSavings: Math.max(0, totalMrp - totalSk),
+    hasPending: false
+  };
+  const canvas = generateBillCanvas(data);
+  const dataUrl = canvas.toDataURL("image/png");
+  savePendingBillRequest(data, dataUrl, "shopkeeper");
+  skMetaModal.classList.add("hidden");
+  shopkeeperModal.classList.add("hidden");
+  showAdminToast("Shopkeeper bill request submitted");
+});
+
+document.getElementById("skCloseBtn").addEventListener("click", () => shopkeeperModal.classList.add("hidden"));
+shopkeeperModal.addEventListener("click", e => { if (e.target === shopkeeperModal) shopkeeperModal.classList.add("hidden"); });
+
+// Sub-tab switching inside Saved Bills modal
+const billsTabRetail = document.getElementById("billsTabRetail");
+const billsTabShopkeeper = document.getElementById("billsTabShopkeeper");
+if (billsTabRetail && billsTabShopkeeper) {
+  billsTabRetail.addEventListener("click", () => {
+    activeBillsTab = "retail";
+    billsTabRetail.classList.add("active");
+    billsTabShopkeeper.classList.remove("active");
+    openOwnerBillsModal();
+  });
+  billsTabShopkeeper.addEventListener("click", () => {
+    activeBillsTab = "shopkeeper";
+    billsTabShopkeeper.classList.add("active");
+    billsTabRetail.classList.remove("active");
+    openOwnerBillsModal();
+  });
+}
+
+window.applyOwnerDiscountToSavedShopkeeperBill = function(billNo) {
+  const log = loadShopkeeperBillsLog();
+  const entry = log.find(b => b.billNo === billNo);
+  if (!entry) return;
+  const raw = prompt(`Enter Extra Off amount (₹) for Shopkeeper Bill #${billNo} (${entry.customerName}):`, entry.extraOff || "0");
+  if (raw === null) return;
+  const offVal = Math.max(0, parseFloat(raw) || 0);
+  const subtotal = Number(entry.subtotalSp !== undefined ? entry.subtotalSp : entry.totalSp);
+  const newExtraOff = Math.min(subtotal, offVal);
+  const newFinal = Math.max(0, subtotal - newExtraOff);
+  const updated = { ...entry, subtotalSp: subtotal, extraOff: newExtraOff, totalSp: newFinal };
+  const canvas = generateBillCanvas(updated);
+  updated.imgDataUrl = canvas.toDataURL("image/png");
+  const idx = log.findIndex(b => b.billNo === billNo);
+  if (idx >= 0) log[idx] = updated;
+  localStorage.setItem(SK_BILLS_LOG_KEY, JSON.stringify(log));
+  openOwnerBillsModal();
+  showAdminToast(`Updated SK #${billNo}: −₹${newExtraOff}`);
+};
+
+const __origOpenOwnerBills = openOwnerBillsModal;
+openOwnerBillsModal = function() {
+  if (activeBillsTab === "shopkeeper") {
+    const list = document.getElementById("savedBillsList");
+    const log = loadShopkeeperBillsLog();
+    if (log.length === 0) {
+      list.innerHTML = '<div style="text-align:center;color:#6e655b;padding:24px 10px;font-size:13.5px;">No shopkeeper bills saved yet on this device.</div>';
+    } else {
+      list.innerHTML = log.map(b => `
+        <div class="saved-bill-card">
+          <div class="saved-bill-head">
+            <div>
+              <b>#${b.billNo} — ${b.customerName}</b><br>
+              <span style="color:#6e655b;font-size:11px;">${b.date} • ${b.paymentMode} • Total: ₹${b.totalSp}</span>
+            </div>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <button type="button" onclick="applyOwnerDiscountToSavedShopkeeperBill('${b.billNo}')" style="background:#b45309;color:#fff;border:none;padding:5px 9px;border-radius:6px;font-size:11.5px;font-weight:700;cursor:pointer;">Extra Off</button>
+              <a href="${b.imgDataUrl}" download="${b.billNo}.png" style="background:#0f766e;color:#fff;text-decoration:none;padding:5px 10px;border-radius:6px;font-size:11.5px;font-weight:700;">Download</a>
+            </div>
+          </div>
+          <img class="saved-bill-img" src="${b.imgDataUrl}" alt="Bill ${b.billNo}">
+        </div>
+      `).join("");
+    }
+    ownerBillsModal.classList.remove("hidden");
+  } else {
+    __origOpenOwnerBills();
+  }
+};
+
+loadShopkeeperRates();
+
+
+// ================= PENDING & ACCEPTED BILL REQUESTS =================
+const PENDING_BILLS_KEY = "triplea_pending_bill_requests_v1";
+const ACCEPTED_BILLS_KEY = "triplea_accepted_bills_v1";
+activeBillsTab = "pending";
+
+function loadPendingBillRequests() {
+  try { return JSON.parse(localStorage.getItem(PENDING_BILLS_KEY) || "[]"); }
+  catch (e) { return []; }
+}
+function savePendingBillRequests(arr) {
+  try { localStorage.setItem(PENDING_BILLS_KEY, JSON.stringify(arr)); } catch (e) {}
+}
+function loadAcceptedBills() {
+  try { return JSON.parse(localStorage.getItem(ACCEPTED_BILLS_KEY) || "[]"); }
+  catch (e) { return []; }
+}
+function saveAcceptedBills(arr) {
+  try { localStorage.setItem(ACCEPTED_BILLS_KEY, JSON.stringify(arr)); } catch (e) {}
+}
+
+function savePendingBillRequest(data, dataUrl, sourceType) {
+  const list = loadPendingBillRequests();
+  const entry = {
+    billNo: data.billNo,
+    date: data.date,
+    customerName: data.customerName || (sourceType === "shopkeeper" ? "Shopkeeper" : "Walk-in Customer"),
+    paymentMode: data.paymentMode || "Cash",
+    sourceType: sourceType || "customer",
+    requestedExtraDisc: Boolean(data.requestedExtraDisc),
+    totalQty: data.totalQty,
+    totalMrp: data.totalMrp || 0,
+    totalSp: data.totalSp,
+    subtotalSp: data.subtotalSp || data.totalSp,
+    extraOff: data.extraOff || 0,
+    totalSavings: data.totalSavings || 0,
+    hasPending: Boolean(data.hasPending),
+    rows: data.rows,
+    imgDataUrl: dataUrl,
+    status: "pending"
+  };
+  const idx = list.findIndex(b => b.billNo === entry.billNo);
+  if (idx >= 0) list[idx] = entry;
+  else list.unshift(entry);
+  savePendingBillRequests(list);
+}
+
+window.acceptBillRequest = function(billNo) {
+  const pending = loadPendingBillRequests();
+  const idx = pending.findIndex(b => b.billNo === billNo);
+  if (idx === -1) return;
+  const entry = { ...pending[idx], status: "accepted", acceptedAt: new Date().toLocaleString("en-IN") };
+  pending.splice(idx, 1);
+  savePendingBillRequests(pending);
+
+  const accepted = loadAcceptedBills();
+  accepted.unshift(entry);
+  saveAcceptedBills(accepted);
+
+  if (entry.sourceType === "shopkeeper") {
+    saveShopkeeperBillToLog(entry, entry.imgDataUrl);
+  } else {
+    saveBillToOwnerLog(entry, entry.imgDataUrl);
+  }
+  showAdminToast(`Accepted #${billNo}`);
+  openOwnerBillsModal();
+};
+
+window.shareAcceptedBillPhoto = async function(billNo) {
+  const accepted = loadAcceptedBills();
+  const entry = accepted.find(b => b.billNo === billNo);
+  if (!entry) return;
+  lastBillFilename = `${entry.billNo}.png`;
+  document.getElementById("billMeta").textContent = `Accepted Bill #${entry.billNo} • ${entry.date}`;
+  document.getElementById("billPreviewImg").src = entry.imgDataUrl;
+  try {
+    const res = await fetch(entry.imgDataUrl);
+    lastBillBlob = await res.blob();
+  } catch (e) {}
+  billModal.classList.remove("hidden");
+  await shareCurrentBillPhoto();
+};
+
+window.applyOwnerDiscountToAcceptedBill = function(billNo) {
+  const accepted = loadAcceptedBills();
+  const idx = accepted.findIndex(b => b.billNo === billNo);
+  if (idx === -1) return;
+  const entry = accepted[idx];
+  const raw = prompt(`Enter Extra Off amount (₹) for Accepted Bill #${billNo} (${entry.customerName}):`, entry.extraOff || "0");
+  if (raw === null) return;
+  const offVal = Math.max(0, parseFloat(raw) || 0);
+  const subtotal = Number(entry.subtotalSp !== undefined ? entry.subtotalSp : entry.totalSp);
+  const newExtraOff = Math.min(subtotal, offVal);
+  const newFinal = Math.max(0, subtotal - newExtraOff);
+  const updated = {
+    ...entry,
+    subtotalSp: subtotal,
+    extraOff: newExtraOff,
+    totalSp: newFinal,
+    totalSavings: Math.max(0, (entry.totalSavings || 0) - (entry.extraOff || 0) + newExtraOff)
+  };
+  const canvas = generateBillCanvas(updated);
+  updated.imgDataUrl = canvas.toDataURL("image/png");
+  accepted[idx] = updated;
+  saveAcceptedBills(accepted);
+  openOwnerBillsModal();
+  showAdminToast(`Updated #${billNo}: −₹${newExtraOff}`);
+};
+
+const __billsTabPending = document.getElementById("billsTabPending");
+const __billsTabAccepted = document.getElementById("billsTabAccepted");
+const __billsTabRetail = document.getElementById("billsTabRetail");
+const __billsTabShopkeeper = document.getElementById("billsTabShopkeeper");
+
+function setBillsSubtabUI(tab) {
+  activeBillsTab = tab;
+  if (__billsTabPending) __billsTabPending.classList.toggle("active", tab === "pending");
+  if (__billsTabAccepted) __billsTabAccepted.classList.toggle("active", tab === "accepted");
+  if (__billsTabRetail) __billsTabRetail.classList.toggle("active", tab === "retail");
+  if (__billsTabShopkeeper) __billsTabShopkeeper.classList.toggle("active", tab === "shopkeeper");
+}
+
+if (__billsTabPending) __billsTabPending.addEventListener("click", () => { setBillsSubtabUI("pending"); openOwnerBillsModal(); });
+if (__billsTabAccepted) __billsTabAccepted.addEventListener("click", () => { setBillsSubtabUI("accepted"); openOwnerBillsModal(); });
+if (__billsTabRetail) __billsTabRetail.addEventListener("click", () => { setBillsSubtabUI("retail"); openOwnerBillsModal(); });
+if (__billsTabShopkeeper) __billsTabShopkeeper.addEventListener("click", () => { setBillsSubtabUI("shopkeeper"); openOwnerBillsModal(); });
+
+const __prevOpenOwnerBills = openOwnerBillsModal;
+openOwnerBillsModal = function() {
+  const list = document.getElementById("savedBillsList");
+  if (activeBillsTab === "pending") {
+    const pending = loadPendingBillRequests();
+    if (pending.length === 0) {
+      list.innerHTML = '<div style="text-align:center;color:#6e655b;padding:24px 10px;font-size:13.5px;">No pending bill requests right now.</div>';
+    } else {
+      list.innerHTML = pending.map(b => `
+        <div class="saved-bill-card">
+          <div class="saved-bill-head">
+            <div>
+              <b>#${b.billNo} — ${b.customerName}</b><br>
+              <span style="color:#6e655b;font-size:11px;">${b.date} • ${b.paymentMode} • Total: ₹${b.totalSp}${b.requestedExtraDisc ? " • Extra Off Requested" : ""}</span>
+            </div>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <button type="button" onclick="acceptBillRequest('${b.billNo}')" style="background:#16a34a;color:#fff;border:none;padding:6px 11px;border-radius:6px;font-size:11.5px;font-weight:700;cursor:pointer;">Accept Request</button>
+            </div>
+          </div>
+          <img class="saved-bill-img" src="${b.imgDataUrl}" alt="Pending Bill ${b.billNo}">
+        </div>
+      `).join("");
+    }
+    ownerBillsModal.classList.remove("hidden");
+    return;
+  }
+  if (activeBillsTab === "accepted") {
+    const accepted = loadAcceptedBills();
+    if (accepted.length === 0) {
+      list.innerHTML = '<div style="text-align:center;color:#6e655b;padding:24px 10px;font-size:13.5px;">No accepted bill requests yet.</div>';
+    } else {
+      list.innerHTML = accepted.map(b => `
+        <div class="saved-bill-card">
+          <div class="saved-bill-head">
+            <div>
+              <b>#${b.billNo} — ${b.customerName}</b><br>
+              <span style="color:#6e655b;font-size:11px;">${b.date} • ${b.paymentMode} • Total: ₹${b.totalSp}</span>
+            </div>
+            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+              <button type="button" onclick="applyOwnerDiscountToAcceptedBill('${b.billNo}')" style="background:#b45309;color:#fff;border:none;padding:5px 9px;border-radius:6px;font-size:11.5px;font-weight:700;cursor:pointer;">Extra Off</button>
+              <button type="button" onclick="printAcceptedBillPhoto('${b.billNo}')" style="background:#122923;color:#fff;border:none;padding:5px 10px;border-radius:6px;font-size:11.5px;font-weight:700;cursor:pointer;">Print Bill</button>
+              <button type="button" onclick="shareAcceptedBillPhoto('${b.billNo}')" style="background:#16a34a;color:#fff;border:none;padding:5px 10px;border-radius:6px;font-size:11.5px;font-weight:700;cursor:pointer;">Share Bill</button>
+              <a href="${b.imgDataUrl}" download="${b.billNo}.png" style="background:#0f766e;color:#fff;text-decoration:none;padding:5px 10px;border-radius:6px;font-size:11.5px;font-weight:700;">Download</a>
+            </div>
+          </div>
+          <img class="saved-bill-img" src="${b.imgDataUrl}" alt="Accepted Bill ${b.billNo}">
+        </div>
+      `).join("");
+    }
+    ownerBillsModal.classList.remove("hidden");
+    return;
+  }
+  __prevOpenOwnerBills();
+};
+
+
+function printPreviewBillImage() {
+  const img = document.getElementById("billPreviewImg");
+  if (!img || !img.src) return;
+  const win = window.open("", "_blank", "width=820,height=980");
+  if (win) {
+    win.document.write(`
+      <!doctype html><html><head><title>Print Bill — triplea</title>
+      <style>
+        body { margin: 0; padding: 16px; background: #fff; display: flex; justify-content: center; }
+        img { max-width: 100%; height: auto; }
+        @media print { body { padding: 0; } img { width: 100%; } }
+      </style></head><body>
+      <img src="${img.src}" onload="setTimeout(() => { window.print(); }, 180);">
+      </body></html>
+    `);
+    win.document.close();
+  } else {
+    document.body.classList.add("printing-bill");
+    window.print();
+    setTimeout(() => document.body.classList.remove("printing-bill"), 500);
+  }
+}
+
+window.printAcceptedBillPhoto = function(billNo) {
+  const accepted = loadAcceptedBills();
+  const entry = accepted.find(b => b.billNo === billNo);
+  if (!entry) return;
+  lastBillFilename = `${entry.billNo}.png`;
+  document.getElementById("billMeta").textContent = `Accepted Bill #${entry.billNo} • ${entry.date}`;
+  document.getElementById("billPreviewImg").src = entry.imgDataUrl;
+  billModal.classList.remove("hidden");
+  setTimeout(printPreviewBillImage, 120);
+};
+
+const __billPrintBtn = document.getElementById("billPrintBtn");
+if (__billPrintBtn) {
+  __billPrintBtn.addEventListener("click", printPreviewBillImage);
 }
 
 loadCatalogChanges();
