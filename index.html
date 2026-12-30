@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' data: blob:; img-src 'self' data: blob:; frame-ancestors 'none';">
 <title>triplea — developed by Kirman Hilal</title>
 <style>
   *, *::before, *::after { box-sizing: border-box; }
@@ -1511,14 +1512,15 @@ const SHOPKEEPER_PASSWORD = "SHOP@121";
     const splash = document.getElementById("splash");
     if (!splash) return;
     splash.classList.add("hide");
+    splash.style.pointerEvents = "none";
     setTimeout(() => {
       try { cancelAnimationFrame(rafId); } catch (e) {}
       if (splash && splash.parentNode) splash.remove();
-    }, 350);
+    }, 200);
   };
-  setTimeout(dismissSplash, 1500);
-  window.addEventListener("load", () => setTimeout(dismissSplash, 1500));
-  setTimeout(dismissSplash, 2600);
+  setTimeout(dismissSplash, 900);
+  window.addEventListener("load", () => setTimeout(dismissSplash, 900));
+  setTimeout(dismissSplash, 1800);
 })();
 
 let lang = "en";
@@ -1580,8 +1582,17 @@ function openPwdModal(action = "pdf") {
 }
 function closePwdModal() { pwdModal.classList.add("hidden"); }
 function verifyPwd() {
+  const lock = getPwdLockState();
+  if (lock.locked) {
+    pwdErr.textContent = `Too many attempts. Try again in ${lock.remainingSec}s.`;
+    return;
+  }
   const expectedPwd = (pwdAction === "shopkeeper") ? SHOPKEEPER_PASSWORD : PDF_PASSWORD;
-  if (pwdInput.value === expectedPwd) {
+  const entered = String(pwdInput.value || "");
+  const matched = entered.length === expectedPwd.length &&
+    entered.split("").every((ch, i) => ch === expectedPwd[i]);
+  if (matched) {
+    clearPwdFailures();
     closePwdModal();
     if (pwdAction === "stock") {
       openStockModal();
@@ -1598,7 +1609,11 @@ function verifyPwd() {
       setTimeout(() => window.print(), 120);
     }
   } else {
-    pwdErr.textContent = lang === "ur" ? "غلط پاس ورڈ۔ دوبارہ کوشش کریں۔" : (lang === "ks" ? "غلط پاس ورڈ۔ بیٚیہِ کٔرِو کوشش۔" : "Incorrect password. Please try again.");
+    recordPwdFailure();
+    const afterLock = getPwdLockState();
+    pwdErr.textContent = afterLock.locked
+      ? `Locked for ${afterLock.remainingSec}s after failed attempts.`
+      : (lang === "ur" ? "غلط پاس ورڈ۔ دوبارہ کوشش کریں۔" : (lang === "ks" ? "غلط پاس ورڈ۔ بیٚیہِ کٔرِو کوشش۔" : "Incorrect password. Please try again."));
     pwdInput.select();
   }
 }
@@ -1620,8 +1635,8 @@ function openStockModal() {
     return `
       <div class="stock-admin-row">
         <div class="stock-admin-info">
-          <b>${tr.dataset.name}</b>
-          <span>${tr.dataset.size}</span>
+          <b>${escapeHtml(tr.dataset.name)}</b>
+          <span>${escapeHtml(tr.dataset.size)}</span>
         </div>
         <div class="stock-admin-ctrl">
           <input class="stock-input" type="number" min="0" id="adm-stock-${id}" value="${stock}">
@@ -2567,7 +2582,7 @@ function renderEditList() {
     return `
       <div class="stock-admin-row">
         <div class="stock-admin-info">
-          <b>${tr.dataset.name} (${tr.dataset.size})</b>
+          <b>${escapeHtml(tr.dataset.name)} (${escapeHtml(tr.dataset.size)})</b>
           <span>${mrp} • ${sp} • Stock: ${tr.dataset.stock} • Exp: ${tr.dataset.exp || "—"}</span>
         </div>
         <button class="edit-row-btn" type="button" data-edit-id="${tr.dataset.id}">Edit</button>
@@ -2676,7 +2691,7 @@ function updateWeightPreview() {
 calcGrams.addEventListener("input", () => {
   const rate = getWeightRate(activeWeightId);
   const g = parseFloat(calcGrams.value);
-  if (rate > 0 && !Number.isNaN(g) && g > 0) {
+  if (rate > 0 && Number.isFinite(g) && g > 0 && g <= 100000) {
     calcRupees.value = ((g / 1000) * rate).toFixed(2);
   } else {
     calcRupees.value = "";
@@ -2687,7 +2702,7 @@ calcGrams.addEventListener("input", () => {
 calcRupees.addEventListener("input", () => {
   const rate = getWeightRate(activeWeightId);
   const r = parseFloat(calcRupees.value);
-  if (rate > 0 && !Number.isNaN(r) && r > 0) {
+  if (rate > 0 && Number.isFinite(r) && r > 0 && r <= 1000000) {
     calcGrams.value = ((r / rate) * 1000).toFixed(0);
   } else {
     calcGrams.value = "";
@@ -2728,10 +2743,10 @@ document.getElementById("weightAddBtn").addEventListener("click", () => {
   const rate = getWeightRate(activeWeightId);
   const g = parseFloat(calcGrams.value);
   const r = parseFloat(calcRupees.value);
-  if (rate > 0 && !Number.isNaN(g) && g > 0) {
+  if (rate > 0 && Number.isFinite(g) && g > 0 && g <= 100000) {
     const amount = Number(((g / 1000) * rate).toFixed(2));
     weightCart[activeWeightId] = { grams: g, amount, ratePerKg: rate };
-  } else if (rate > 0 && !Number.isNaN(r) && r > 0) {
+  } else if (rate > 0 && Number.isFinite(r) && r > 0 && r <= 1000000) {
     const grams = (r / rate) * 1000;
     weightCart[activeWeightId] = { grams, amount: Number(r.toFixed(2)), ratePerKg: rate };
   } else {
@@ -2938,15 +2953,15 @@ function openOwnerBillsModal() {
       <div class="saved-bill-card">
         <div class="saved-bill-head">
           <div>
-            <b>#${b.billNo} — ${b.customerName}</b><br>
-            <span style="color:#6e655b;font-size:11px;">${b.date} • ${b.paymentMode} • Total: ₹${b.totalSp}</span>
+            <b>#${escapeHtml(b.billNo)} — ${escapeHtml(b.customerName)}</b><br>
+            <span style="color:#6e655b;font-size:11px;">${escapeHtml(b.date)} • ${escapeHtml(b.paymentMode)} • Total: ₹${escapeHtml(b.totalSp)}</span>
           </div>
           <div style="display:flex; gap:6px; align-items:center;">
             <button type="button" onclick="applyOwnerDiscountToSavedBill('${b.billNo}')" style="background:#b45309;color:#fff;border:none;padding:5px 9px;border-radius:6px;font-size:11.5px;font-weight:700;cursor:pointer;">Extra Off</button>
-            <a href="${b.imgDataUrl}" download="${b.billNo}.png" style="background:#0f766e;color:#fff;text-decoration:none;padding:5px 10px;border-radius:6px;font-size:11.5px;font-weight:700;">Download</a>
+            <a href="${isSafeDownloadUrl(b.imgDataUrl) ? b.imgDataUrl : "#"}" download="${b.billNo}.png" style="background:#0f766e;color:#fff;text-decoration:none;padding:5px 10px;border-radius:6px;font-size:11.5px;font-weight:700;">Download</a>
           </div>
         </div>
-        <img class="saved-bill-img" src="${b.imgDataUrl}" alt="Bill ${b.billNo}">
+        <img class="saved-bill-img" src="${isSafeDownloadUrl(b.imgDataUrl) ? b.imgDataUrl : ""}" alt="Bill ${b.billNo}">
       </div>
     `).join("");
   }
@@ -3210,6 +3225,7 @@ if (tabEditBtn) {
 
 // Observe modal openings to record them on the optionStack
 const modalObserver = new MutationObserver(mutations => {
+  if (!optionStack) return;
   if (__suppressHistoryPush || __handlingPopstate) return;
   mutations.forEach(m => {
     if (m.type === "attributes" && m.attributeName === "class") {
@@ -3661,15 +3677,15 @@ openOwnerBillsModal = function() {
         <div class="saved-bill-card">
           <div class="saved-bill-head">
             <div>
-              <b>#${b.billNo} — ${b.customerName}</b><br>
-              <span style="color:#6e655b;font-size:11px;">${b.date} • ${b.paymentMode} • Total: ₹${b.totalSp}</span>
+              <b>#${escapeHtml(b.billNo)} — ${escapeHtml(b.customerName)}</b><br>
+              <span style="color:#6e655b;font-size:11px;">${escapeHtml(b.date)} • ${escapeHtml(b.paymentMode)} • Total: ₹${escapeHtml(b.totalSp)}</span>
             </div>
             <div style="display:flex; gap:6px; align-items:center;">
               <button type="button" onclick="applyOwnerDiscountToSavedShopkeeperBill('${b.billNo}')" style="background:#b45309;color:#fff;border:none;padding:5px 9px;border-radius:6px;font-size:11.5px;font-weight:700;cursor:pointer;">Extra Off</button>
-              <a href="${b.imgDataUrl}" download="${b.billNo}.png" style="background:#0f766e;color:#fff;text-decoration:none;padding:5px 10px;border-radius:6px;font-size:11.5px;font-weight:700;">Download</a>
+              <a href="${isSafeDownloadUrl(b.imgDataUrl) ? b.imgDataUrl : "#"}" download="${b.billNo}.png" style="background:#0f766e;color:#fff;text-decoration:none;padding:5px 10px;border-radius:6px;font-size:11.5px;font-weight:700;">Download</a>
             </div>
           </div>
-          <img class="saved-bill-img" src="${b.imgDataUrl}" alt="Bill ${b.billNo}">
+          <img class="saved-bill-img" src="${isSafeDownloadUrl(b.imgDataUrl) ? b.imgDataUrl : ""}" alt="Bill ${b.billNo}">
         </div>
       `).join("");
     }
@@ -3808,9 +3824,34 @@ if (__billsTabAccepted) __billsTabAccepted.addEventListener("click", () => { set
 if (__billsTabRetail) __billsTabRetail.addEventListener("click", () => { setBillsSubtabUI("retail"); openOwnerBillsModal(); });
 if (__billsTabShopkeeper) __billsTabShopkeeper.addEventListener("click", () => { setBillsSubtabUI("shopkeeper"); openOwnerBillsModal(); });
 
-const __prevOpenOwnerBills = openOwnerBillsModal;
+
+function renderRetailBillsList(listEl) {
+  const log = loadBillsLog();
+  if (!listEl) return;
+  if (log.length === 0) {
+    listEl.innerHTML = '<div style="text-align:center;color:#6e655b;padding:24px 10px;font-size:13.5px;">No customer bills saved yet on this device.</div>';
+  } else {
+    listEl.innerHTML = log.map(b => `
+      <div class="saved-bill-card">
+        <div class="saved-bill-head">
+          <div>
+            <b>#${escapeHtml(b.billNo)} — ${escapeHtml(b.customerName)}</b><br>
+            <span style="color:#6e655b;font-size:11px;">${escapeHtml(b.date)} • ${escapeHtml(b.paymentMode)} • Total: ₹${escapeHtml(b.totalSp)}</span>
+          </div>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <button type="button" onclick="applyOwnerDiscountToSavedBill('${b.billNo}')" style="background:#b45309;color:#fff;border:none;padding:5px 9px;border-radius:6px;font-size:11.5px;font-weight:700;cursor:pointer;">Extra Off</button>
+            <a href="${isSafeDownloadUrl(b.imgDataUrl) ? b.imgDataUrl : "#"}" download="${b.billNo}.png" style="background:#0f766e;color:#fff;text-decoration:none;padding:5px 10px;border-radius:6px;font-size:11.5px;font-weight:700;">Download</a>
+          </div>
+        </div>
+        <img class="saved-bill-img" src="${isSafeDownloadUrl(b.imgDataUrl) ? b.imgDataUrl : ""}" alt="Bill ${b.billNo}">
+      </div>
+    `).join("");
+  }
+}
+
 openOwnerBillsModal = function() {
   const list = document.getElementById("savedBillsList");
+  if (!list) return;
   if (activeBillsTab === "pending") {
     const pending = loadPendingBillRequests();
     if (pending.length === 0) {
@@ -3820,14 +3861,14 @@ openOwnerBillsModal = function() {
         <div class="saved-bill-card">
           <div class="saved-bill-head">
             <div>
-              <b>#${b.billNo} — ${b.customerName}</b><br>
-              <span style="color:#6e655b;font-size:11px;">${b.date} • ${b.paymentMode} • Total: ₹${b.totalSp}${b.requestedExtraDisc ? " • Extra Off Requested" : ""}</span>
+              <b>#${escapeHtml(b.billNo)} — ${escapeHtml(b.customerName)}</b><br>
+              <span style="color:#6e655b;font-size:11px;">${escapeHtml(b.date)} • ${escapeHtml(b.paymentMode)} • Total: ₹${escapeHtml(b.totalSp)}${b.requestedExtraDisc ? " • Extra Off Requested" : ""}</span>
             </div>
             <div style="display:flex; gap:6px; align-items:center;">
               <button type="button" onclick="acceptBillRequest('${b.billNo}')" style="background:#16a34a;color:#fff;border:none;padding:6px 11px;border-radius:6px;font-size:11.5px;font-weight:700;cursor:pointer;">Accept Request</button>
             </div>
           </div>
-          <img class="saved-bill-img" src="${b.imgDataUrl}" alt="Pending Bill ${b.billNo}">
+          <img class="saved-bill-img" src="${isSafeDownloadUrl(b.imgDataUrl) ? b.imgDataUrl : ""}" alt="Pending Bill ${b.billNo}">
         </div>
       `).join("");
     }
@@ -3843,24 +3884,25 @@ openOwnerBillsModal = function() {
         <div class="saved-bill-card">
           <div class="saved-bill-head">
             <div>
-              <b>#${b.billNo} — ${b.customerName}</b><br>
-              <span style="color:#6e655b;font-size:11px;">${b.date} • ${b.paymentMode} • Total: ₹${b.totalSp}</span>
+              <b>#${escapeHtml(b.billNo)} — ${escapeHtml(b.customerName)}</b><br>
+              <span style="color:#6e655b;font-size:11px;">${escapeHtml(b.date)} • ${escapeHtml(b.paymentMode)} • Total: ₹${escapeHtml(b.totalSp)}</span>
             </div>
             <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
               <button type="button" onclick="applyOwnerDiscountToAcceptedBill('${b.billNo}')" style="background:#b45309;color:#fff;border:none;padding:5px 9px;border-radius:6px;font-size:11.5px;font-weight:700;cursor:pointer;">Extra Off</button>
               <button type="button" onclick="printAcceptedBillPhoto('${b.billNo}')" style="background:#122923;color:#fff;border:none;padding:5px 10px;border-radius:6px;font-size:11.5px;font-weight:700;cursor:pointer;">Print Bill</button>
               <button type="button" onclick="shareAcceptedBillPhoto('${b.billNo}')" style="background:#16a34a;color:#fff;border:none;padding:5px 10px;border-radius:6px;font-size:11.5px;font-weight:700;cursor:pointer;">Share Bill</button>
-              <a href="${b.imgDataUrl}" download="${b.billNo}.png" style="background:#0f766e;color:#fff;text-decoration:none;padding:5px 10px;border-radius:6px;font-size:11.5px;font-weight:700;">Download</a>
+              <a href="${isSafeDownloadUrl(b.imgDataUrl) ? b.imgDataUrl : "#"}" download="${b.billNo}.png" style="background:#0f766e;color:#fff;text-decoration:none;padding:5px 10px;border-radius:6px;font-size:11.5px;font-weight:700;">Download</a>
             </div>
           </div>
-          <img class="saved-bill-img" src="${b.imgDataUrl}" alt="Accepted Bill ${b.billNo}">
+          <img class="saved-bill-img" src="${isSafeDownloadUrl(b.imgDataUrl) ? b.imgDataUrl : ""}" alt="Accepted Bill ${b.billNo}">
         </div>
       `).join("");
     }
     ownerBillsModal.classList.remove("hidden");
     return;
   }
-  __prevOpenOwnerBills();
+  renderRetailBillsList(list);
+  ownerBillsModal.classList.remove("hidden");
 };
 
 
@@ -3901,6 +3943,65 @@ window.printAcceptedBillPhoto = function(billNo) {
 const __billPrintBtn = document.getElementById("billPrintBtn");
 if (__billPrintBtn) {
   __billPrintBtn.addEventListener("click", printPreviewBillImage);
+}
+
+
+try {
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.getRegistrations().then(regs => {
+      regs.forEach(r => r.update && r.update());
+    }).catch(() => {});
+  }
+} catch (e) {}
+
+
+// ================= SECURITY & HARDENING =================
+function escapeHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function isSafeDownloadUrl(url) {
+  if (typeof url !== "string") return false;
+  return /^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/i.test(url.trim());
+}
+
+const PWD_LOCK_KEY = "triplea_pwd_lock_v1";
+function getPwdLockState() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(PWD_LOCK_KEY) || "{}");
+    const fails = Number(raw.fails || 0);
+    const lockUntil = Number(raw.lockUntil || 0);
+    if (lockUntil && Date.now() < lockUntil) {
+      return { locked: true, remainingSec: Math.ceil((lockUntil - Date.now()) / 1000), fails };
+    }
+    if (lockUntil && Date.now() >= lockUntil) {
+      localStorage.removeItem(PWD_LOCK_KEY);
+      return { locked: false, remainingSec: 0, fails: 0 };
+    }
+    return { locked: false, remainingSec: 0, fails };
+  } catch (e) {
+    return { locked: false, remainingSec: 0, fails: 0 };
+  }
+}
+
+function recordPwdFailure() {
+  try {
+    const cur = getPwdLockState();
+    const fails = cur.fails + 1;
+    let lockUntil = 0;
+    if (fails >= 5) lockUntil = Date.now() + 60000;
+    else if (fails >= 3) lockUntil = Date.now() + 15000;
+    localStorage.setItem(PWD_LOCK_KEY, JSON.stringify({ fails, lockUntil }));
+  } catch (e) {}
+}
+
+function clearPwdFailures() {
+  try { localStorage.removeItem(PWD_LOCK_KEY); } catch (e) {}
 }
 
 loadCatalogChanges();
