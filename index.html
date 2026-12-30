@@ -809,18 +809,56 @@
     </div>
   </div>
 
-  <!-- Owner-Only End Day Daybook Modal -->
+  <!-- Owner-Only Multi-Day Ledgerbook Modal -->
   <div id="daybookModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
-    <div class="modal-card" style="max-width: 560px; text-align: left;">
-      <h3 style="text-align:center;">End Day — Daybook Report</h3>
-      <p id="daybookDateLbl" style="text-align:center; margin-bottom: 10px;">Summary of today's orders</p>
+    <div class="modal-card" style="max-width: 580px; text-align: left;">
+      <h3 style="text-align:center;">End Day — Ledgerbook</h3>
+      <p id="daybookDateLbl" style="text-align:center; margin-bottom: 10px;">All days saved automatically by date</p>
+
+      <div class="sk-subtabs" style="margin-bottom:8px;">
+        <button id="dbModeCurrentBtn" class="sk-subtab active" type="button">Current Day</button>
+        <button id="dbModeManualBtn" class="sk-subtab" type="button">Enter Manually</button>
+      </div>
+
+      <div id="dbManualDateRow" class="form-group hidden" style="margin-bottom:10px;">
+        <label for="dbDateInput">Select / Enter Date (for missed entries)</label>
+        <div style="display:flex; gap:8px;">
+          <input id="dbDateInput" type="date" style="flex:1;">
+          <button id="dbLoadDateBtn" class="m-ok" style="flex:0 0 auto; padding:0 14px;" type="button">Open Date</button>
+        </div>
+      </div>
+
+      <div class="form-group" style="margin-bottom:10px;">
+        <label for="dbSavedDatesSelect">Saved Ledger Dates</label>
+        <select id="dbSavedDatesSelect"></select>
+      </div>
+
       <div class="daybook-kpi">
         <div class="dk-box"><span>Total Bills</span><b id="dkBills">0</b></div>
         <div class="dk-box"><span>Total Qty</span><b id="dkQty">0</b></div>
         <div class="dk-box"><span>Grand Total</span><b id="dkTotal">₹0</b></div>
       </div>
       <div id="daybookPaySummary" style="font-size:12px; color:var(--muted); margin-bottom:8px; text-align:center;"></div>
-      <div class="stock-admin-list" style="max-height: 44vh; padding: 6px;">
+
+      <div style="background:#faf8f4; border:1px solid var(--border); border-radius:8px; padding:10px; margin-bottom:10px;">
+        <div style="font-size:12px; font-weight:700; color:var(--forest); margin-bottom:6px;">Add Missed Entry to Selected Date</div>
+        <div class="form-grid" style="grid-template-columns: 2fr 1fr 1fr;">
+          <input id="dbManualItem" type="text" placeholder="Item name (e.g. Sugar 1kg)" style="padding:7px 9px; font-size:12.5px; border:1px solid #bfb3a0; border-radius:6px;">
+          <input id="dbManualQty" type="number" min="1" value="1" placeholder="Qty" style="padding:7px 8px; font-size:12.5px; border:1px solid #bfb3a0; border-radius:6px;">
+          <input id="dbManualAmt" type="number" min="0" step="0.01" placeholder="Amt ₹" style="padding:7px 8px; font-size:12.5px; border:1px solid #bfb3a0; border-radius:6px;">
+        </div>
+        <div style="display:flex; gap:8px; margin-top:8px;">
+          <select id="dbManualPay" style="flex:1; padding:7px 8px; font-size:12.5px; border:1px solid #bfb3a0; border-radius:6px;">
+            <option value="Cash">Cash</option>
+            <option value="Online / UPI">Online / UPI</option>
+            <option value="Card">Card</option>
+            <option value="Pending (Khatabook)">Pending (Khatabook)</option>
+          </select>
+          <button id="dbAddEntryBtn" class="m-ok" style="background:#15803d; padding:7px 14px; border:none; border-radius:6px; color:#fff; font-weight:700; font-size:12.5px; cursor:pointer;" type="button">+ Add Entry</button>
+        </div>
+      </div>
+
+      <div class="stock-admin-list" style="max-height: 36vh; padding: 6px;">
         <table class="daybook-table">
           <thead>
             <tr>
@@ -833,8 +871,8 @@
         </table>
       </div>
       <div class="modal-btns">
-        <button id="daybookDownloadBtn" class="m-cancel" style="background:#0f766e;color:#fff;" type="button">Download Daybook Photo</button>
-        <button id="daybookResetBtn" class="m-cancel" type="button">Reset Today</button>
+        <button id="daybookDownloadBtn" class="m-cancel" style="background:#0f766e;color:#fff;" type="button">Download Ledger Photo</button>
+        <button id="daybookResetBtn" class="m-cancel" type="button">Clear Date</button>
         <button id="daybookCloseBtn" class="m-ok" type="button">Close</button>
       </div>
     </div>
@@ -854,7 +892,7 @@
   </div>
 
 
-  <!-- Shopkeeper Wholesale Portal Modal (Password: SHOP@121) -->
+  <!-- Shopkeeper Wholesale Portal Modal  -->
   <div id="shopkeeperModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-card" style="max-width: 960px; width: 96vw; text-align: left;">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
@@ -1595,7 +1633,7 @@ function openPwdModal(action = "pdf") {
   const meta = {
     shopkeeper: {
       title: "Shopkeeper Mode Lock",
-      desc: "Enter shopkeeper password (SHOP@121) to open wholesale rates & request bills.",
+      desc: "Enter shopkeeper password to open wholesale rates & request bills.",
       btn: "Unlock Shopkeeper"
     },
     catalog: {
@@ -3029,26 +3067,58 @@ document.getElementById("clearSavedBillsBtn").addEventListener("click", () => {
 });
 ownerBillsModal.addEventListener("click", e => { if (e.target === ownerBillsModal) ownerBillsModal.classList.add("hidden"); });
 
-// End Day Daybook
+// Multi-Day Ledgerbook (stored per YYYY-MM-DD date)
+const LEDGER_STORAGE_KEY = "triplea_ledgerbook_v1";
 const daybookModal = document.getElementById("daybookModal");
-function computeDaybookData() {
+let activeLedgerDateKey = getTodayIsoKey();
+let ledgerMode = "current"; // "current" | "manual"
+
+function getTodayIsoKey() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function loadLedgerStore() {
+  try { return JSON.parse(localStorage.getItem(LEDGER_STORAGE_KEY) || "{}"); }
+  catch (e) { return {}; }
+}
+
+function saveLedgerStore(store) {
+  try { localStorage.setItem(LEDGER_STORAGE_KEY, JSON.stringify(store)); } catch (e) {}
+}
+
+function syncBillsIntoLedgerStore() {
+  const store = loadLedgerStore();
   const retailLog = loadBillsLog();
   const skLog = typeof loadShopkeeperBillsLog === "function" ? loadShopkeeperBillsLog() : [];
   const acceptedLog = typeof loadAcceptedBills === "function" ? loadAcceptedBills() : [];
   const mapByBill = new Map();
   [...retailLog, ...skLog, ...acceptedLog].forEach(b => {
-    if (b && b.billNo && !mapByBill.has(b.billNo)) {
-      mapByBill.set(b.billNo, b);
-    }
+    if (b && b.billNo && !mapByBill.has(b.billNo)) mapByBill.set(b.billNo, b);
   });
-  const combined = Array.from(mapByBill.values());
-  let totalBills = combined.length;
+  const todayKey = getTodayIsoKey();
+  if (!store[todayKey]) store[todayKey] = { bills: [], manualEntries: [] };
+  store[todayKey].bills = Array.from(mapByBill.values());
+  saveLedgerStore(store);
+  return store;
+}
+
+function computeDaybookData(dateKey = activeLedgerDateKey) {
+  const store = syncBillsIntoLedgerStore();
+  const dayRec = store[dateKey] || { bills: [], manualEntries: [] };
+  const bills = Array.isArray(dayRec.bills) ? dayRec.bills : [];
+  const manualEntries = Array.isArray(dayRec.manualEntries) ? dayRec.manualEntries : [];
+
+  let totalBills = bills.length;
   let totalQty = 0;
   let grandTotal = 0;
   const byPay = {};
   const byItem = {};
 
-  combined.forEach(b => {
+  bills.forEach(b => {
     totalQty += Number(b.totalQty || 0);
     grandTotal += Number(b.totalSp || 0);
     const pm = b.paymentMode || "Cash";
@@ -3061,30 +3131,84 @@ function computeDaybookData() {
     });
   });
 
+  manualEntries.forEach(m => {
+    const qty = Number(m.qty || 1);
+    const amt = Number(m.amount || 0);
+    totalQty += qty;
+    grandTotal += amt;
+    const pm = m.paymentMode || "Cash";
+    byPay[pm] = (byPay[pm] || 0) + amt;
+    const key = `${m.name} (Manual)`;
+    if (!byItem[key]) byItem[key] = { name: key, qty: 0, amount: 0 };
+    byItem[key].qty += qty;
+    byItem[key].amount += amt;
+  });
+
   return {
-    dateStr: new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }),
-    totalBills, totalQty, grandTotal, byPay,
+    dateKey,
+    dateStr: dateKey,
+    totalBills,
+    manualCount: manualEntries.length,
+    totalQty,
+    grandTotal,
+    byPay,
     itemsList: Object.values(byItem)
   };
 }
 
+function refreshSavedDatesDropdown(selectedKey) {
+  const store = syncBillsIntoLedgerStore();
+  const sel = document.getElementById("dbSavedDatesSelect");
+  if (!sel) return;
+  const keys = Object.keys(store).sort().reverse();
+  const todayKey = getTodayIsoKey();
+  if (!keys.includes(todayKey)) keys.unshift(todayKey);
+  sel.innerHTML = keys.map(k => {
+    const label = k === todayKey ? `${k} (Current Day)` : k;
+    return `<option value="${escapeHtml(k)}" ${k === selectedKey ? "selected" : ""}>${escapeHtml(label)}</option>`;
+  }).join("");
+}
+
+function setLedgerMode(modeName) {
+  ledgerMode = modeName;
+  const curBtn = document.getElementById("dbModeCurrentBtn");
+  const manBtn = document.getElementById("dbModeManualBtn");
+  const manRow = document.getElementById("dbManualDateRow");
+  const inp = document.getElementById("dbDateInput");
+  if (curBtn) curBtn.classList.toggle("active", modeName === "current");
+  if (manBtn) manBtn.classList.toggle("active", modeName === "manual");
+  if (manRow) manRow.classList.toggle("hidden", modeName !== "manual");
+  if (modeName === "current") {
+    activeLedgerDateKey = getTodayIsoKey();
+    openDaybookModal();
+  } else if (inp && !inp.value) {
+    inp.value = activeLedgerDateKey || getTodayIsoKey();
+  }
+}
+
 function openDaybookModal() {
-  const db = computeDaybookData();
-  document.getElementById("daybookDateLbl").textContent = `Daybook for ${db.dateStr} (saved orders on this device)`;
-  document.getElementById("dkBills").textContent = db.totalBills;
+  if (ledgerMode === "current") activeLedgerDateKey = getTodayIsoKey();
+  refreshSavedDatesDropdown(activeLedgerDateKey);
+  const db = computeDaybookData(activeLedgerDateKey);
+  const nowTime = new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+  document.getElementById("daybookDateLbl").textContent =
+    activeLedgerDateKey === getTodayIsoKey()
+      ? `Current Day Ledger: ${db.dateKey} • ${nowTime}`
+      : `Manual Ledger Date: ${db.dateKey}`;
+  document.getElementById("dkBills").textContent = db.totalBills + (db.manualCount ? ` (+${db.manualCount}M)` : "");
   document.getElementById("dkQty").textContent = db.totalQty;
   document.getElementById("dkTotal").textContent = `₹${db.grandTotal.toFixed(2).replace(/\.00$/, "")}`;
 
   const payParts = Object.entries(db.byPay).map(([k, v]) => `${k}: ₹${Number(v).toFixed(2).replace(/\.00$/, "")}`);
-  document.getElementById("daybookPaySummary").textContent = payParts.length ? payParts.join("  •  ") : "No payments recorded yet.";
+  document.getElementById("daybookPaySummary").textContent = payParts.length ? payParts.join("  •  ") : "No payments recorded for this date.";
 
   const tbody = document.getElementById("daybookItemsBody");
   if (db.itemsList.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;color:#6e655b;padding:18px;">No items sold yet today.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;color:#6e655b;padding:18px;">No items recorded for this date yet.</td></tr>';
   } else {
     tbody.innerHTML = db.itemsList.map(it => `
       <tr>
-        <td><b>${it.name}</b></td>
+        <td><b>${escapeHtml(it.name)}</b></td>
         <td style="text-align:center;">${it.qty}</td>
         <td style="text-align:right;font-weight:700;">₹${it.amount.toFixed(2).replace(/\.00$/, "")}</td>
       </tr>
@@ -3094,7 +3218,7 @@ function openDaybookModal() {
 }
 
 function downloadDaybookPhoto() {
-  const db = computeDaybookData();
+  const db = computeDaybookData(activeLedgerDateKey);
   const width = 760;
   const rowH = 38;
   const height = 260 + Math.max(1, db.itemsList.length) * rowH + 80;
@@ -3110,7 +3234,7 @@ function downloadDaybookPhoto() {
 
   ctx.textAlign = "center";
   ctx.fillStyle = "#e8cf9c"; ctx.font = "bold 14px Arial, sans-serif";
-  ctx.fillText("END DAY — DAYBOOK REPORT", width / 2, 42);
+  ctx.fillText("LEDGERBOOK REPORT", width / 2, 42);
   ctx.fillStyle = "#ffffff"; ctx.font = "bold 28px Georgia, serif";
   ctx.fillText("TRIPLE-A", width / 2, 78);
 
@@ -3130,7 +3254,7 @@ function downloadDaybookPhoto() {
 
   if (db.itemsList.length === 0) {
     ctx.textAlign = "center"; ctx.fillStyle = "#6e655b"; ctx.font = "14px Arial, sans-serif";
-    ctx.fillText("No items sold yet today.", width / 2, y + 26);
+    ctx.fillText("No items recorded for this date.", width / 2, y + 26);
     y += rowH;
   } else {
     db.itemsList.forEach((it, idx) => {
@@ -3156,15 +3280,49 @@ function downloadDaybookPhoto() {
 
   const a = document.createElement("a");
   a.href = canvas.toDataURL("image/png");
-  a.download = `daybook-${new Date().toISOString().slice(0,10)}.png`;
+  a.download = `ledgerbook-${db.dateKey}.png`;
   a.click();
 }
 
+document.getElementById("dbModeCurrentBtn").addEventListener("click", () => setLedgerMode("current"));
+document.getElementById("dbModeManualBtn").addEventListener("click", () => setLedgerMode("manual"));
+document.getElementById("dbLoadDateBtn").addEventListener("click", () => {
+  const val = document.getElementById("dbDateInput").value;
+  if (!val) return;
+  activeLedgerDateKey = val;
+  openDaybookModal();
+});
+document.getElementById("dbSavedDatesSelect").addEventListener("change", e => {
+  activeLedgerDateKey = e.target.value || getTodayIsoKey();
+  const inp = document.getElementById("dbDateInput");
+  if (inp) inp.value = activeLedgerDateKey;
+  openDaybookModal();
+});
+document.getElementById("dbAddEntryBtn").addEventListener("click", () => {
+  const name = document.getElementById("dbManualItem").value.trim();
+  const qty = Math.max(1, parseInt(document.getElementById("dbManualQty").value || "1", 10) || 1);
+  const amount = Math.max(0, parseFloat(document.getElementById("dbManualAmt").value || "0") || 0);
+  const paymentMode = document.getElementById("dbManualPay").value || "Cash";
+  if (!name) {
+    showAdminToast("Enter item name");
+    return;
+  }
+  const store = syncBillsIntoLedgerStore();
+  if (!store[activeLedgerDateKey]) store[activeLedgerDateKey] = { bills: [], manualEntries: [] };
+  store[activeLedgerDateKey].manualEntries.push({ name, qty, amount, paymentMode });
+  saveLedgerStore(store);
+  document.getElementById("dbManualItem").value = "";
+  document.getElementById("dbManualAmt").value = "";
+  showAdminToast(`Added to ${activeLedgerDateKey}`);
+  openDaybookModal();
+});
 document.getElementById("daybookDownloadBtn").addEventListener("click", downloadDaybookPhoto);
 document.getElementById("daybookResetBtn").addEventListener("click", () => {
-  localStorage.removeItem(BILLS_LOG_KEY);
+  const store = loadLedgerStore();
+  delete store[activeLedgerDateKey];
+  saveLedgerStore(store);
   openDaybookModal();
-  showAdminToast("Daybook reset for new day");
+  showAdminToast(`Cleared ${activeLedgerDateKey}`);
 });
 document.getElementById("daybookCloseBtn").addEventListener("click", () => daybookModal.classList.add("hidden"));
 daybookModal.addEventListener("click", e => { if (e.target === daybookModal) daybookModal.classList.add("hidden"); });
