@@ -552,6 +552,18 @@
   .daybook-table td { padding: 6px; border-bottom: 1px solid #f0ebe2; }
 
   .empty-state { text-align: center; padding: 28px 14px; color: var(--muted); background: var(--surface); border: 1px dashed var(--border); border-radius: 10px; margin-bottom: 16px; font-size: 14px; }
+
+  .hero-actions button, .lang-btn, .pill, .btn, .qty-btn, .weight-btn, .modal-btns button, .bill-actions button {
+    transition: transform 0.14s ease, box-shadow 0.16s ease, background 0.16s ease, opacity 0.16s ease;
+  }
+  .hero-actions button:active, .pill:active, .btn:active, .qty-btn:active, .modal-btns button:active, .bill-actions button:active {
+    transform: scale(0.96);
+  }
+  .hero-actions button:hover {
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
+    transform: translateY(-1px);
+  }
+
   .footer { text-align: center; margin: 10px 0 26px; font-size: 11.5px; color: var(--muted); }
   @media (max-width: 640px) {
     .kpi-row { grid-template-columns: repeat(2, 1fr); gap: 8px; }
@@ -603,13 +615,13 @@
   <!-- Password Modal -->
   <div id="pwdModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-card">
-      <h3 class="i18n" data-en="Password Required" data-ur="پاس ورڈ درکار ہے" data-ks="پاس ورڈ ضروری چھُ">Password Required</h3>
-      <p class="i18n" data-en="Enter password to download/print the PDF." data-ur="پی ڈی ایف ڈاؤن لوڈ/پرنٹ کرنے کے لیے پاس ورڈ درج کریں۔" data-ks="پی ڈی ایف ڈاؤن لوڈ/پرنٹ کرنہٕ خٲطرٕ پاس ورڈ دِیِو۔">Enter password to download/print the PDF.</p>
+      <h3 id="pwdTitle">Password Required</h3>
+      <p id="pwdDesc">Enter password to continue.</p>
       <input id="pwdInput" class="modal-input" type="password" placeholder="••••••" autocomplete="off">
       <div id="pwdErr" class="modal-err"></div>
       <div class="modal-btns">
         <button id="pwdCancel" class="m-cancel i18n" type="button" data-en="Cancel" data-ur="منسوخ" data-ks="منسوخ">Cancel</button>
-        <button id="pwdConfirm" class="m-ok i18n" type="button" data-en="Unlock PDF" data-ur="کھولیں" data-ks="کھٲلِو">Unlock PDF</button>
+        <button id="pwdConfirm" class="m-ok" type="button">Unlock</button>
       </div>
     </div>
   </div>
@@ -885,7 +897,7 @@
   <div id="skMetaModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-card" style="max-width: 390px;">
       <h3>Shopkeeper Bill Details</h3>
-      <p>Choose payment mode and enter shopkeeper name to generate the bill photo.</p>
+      <p>Choose payment mode and enter shopkeeper name to submit a request for bill.</p>
       <div class="form-group">
         <label for="skCustNameInput">Shopkeeper / Store Name *</label>
         <input id="skCustNameInput" type="text" placeholder="Enter shopkeeper or store name…" autocomplete="organization">
@@ -909,7 +921,7 @@
       <div id="skMetaErr" class="modal-err"></div>
       <div class="modal-btns">
         <button id="skMetaCancel" class="m-cancel" type="button">Cancel</button>
-        <button id="skMetaConfirm" class="m-ok" style="background:#0f766e;" type="button">Generate Bill Photo</button>
+        <button id="skMetaConfirm" class="m-ok" style="background:#0f766e;" type="button">Request for Bill</button>
       </div>
     </div>
   </div>
@@ -1577,6 +1589,48 @@ function openPwdModal(action = "pdf") {
   pwdAction = action;
   pwdInput.value = "";
   pwdErr.textContent = "";
+  const titleEl = document.getElementById("pwdTitle");
+  const descEl = document.getElementById("pwdDesc");
+  const confirmEl = document.getElementById("pwdConfirm");
+  const meta = {
+    shopkeeper: {
+      title: "Shopkeeper Mode Lock",
+      desc: "Enter shopkeeper password (SHOP@121) to open wholesale rates & request bills.",
+      btn: "Unlock Shopkeeper"
+    },
+    catalog: {
+      title: "Owner Product Manager Lock",
+      desc: "Enter owner password to add/edit items and set shopkeeper discounts.",
+      btn: "Unlock Manager"
+    },
+    bills: {
+      title: "Saved Bills Lock",
+      desc: "Enter owner password to view pending requests, accepted bills, and saved bills.",
+      btn: "Unlock Saved Bills"
+    },
+    daybook: {
+      title: "End Day Daybook Lock",
+      desc: "Enter owner password to view today's sold items, quantities, and total amount.",
+      btn: "Unlock Daybook"
+    },
+    stock: {
+      title: "Stock Manager Lock",
+      desc: "Enter owner password to add or update product stock.",
+      btn: "Unlock Stock"
+    },
+    pdf: {
+      title: "Print / PDF Lock",
+      desc: "Enter owner password to print or export the rate list PDF.",
+      btn: "Unlock Print / PDF"
+    }
+  }[action] || {
+    title: "Password Required",
+    desc: "Enter password to continue.",
+    btn: "Unlock"
+  };
+  if (titleEl) titleEl.textContent = meta.title;
+  if (descEl) descEl.textContent = meta.desc;
+  if (confirmEl) confirmEl.textContent = meta.btn;
   pwdModal.classList.remove("hidden");
   setTimeout(() => pwdInput.focus(), 80);
 }
@@ -2978,14 +3032,23 @@ ownerBillsModal.addEventListener("click", e => { if (e.target === ownerBillsModa
 // End Day Daybook
 const daybookModal = document.getElementById("daybookModal");
 function computeDaybookData() {
-  const log = loadBillsLog();
-  let totalBills = log.length;
+  const retailLog = loadBillsLog();
+  const skLog = typeof loadShopkeeperBillsLog === "function" ? loadShopkeeperBillsLog() : [];
+  const acceptedLog = typeof loadAcceptedBills === "function" ? loadAcceptedBills() : [];
+  const mapByBill = new Map();
+  [...retailLog, ...skLog, ...acceptedLog].forEach(b => {
+    if (b && b.billNo && !mapByBill.has(b.billNo)) {
+      mapByBill.set(b.billNo, b);
+    }
+  });
+  const combined = Array.from(mapByBill.values());
+  let totalBills = combined.length;
   let totalQty = 0;
   let grandTotal = 0;
   const byPay = {};
   const byItem = {};
 
-  log.forEach(b => {
+  combined.forEach(b => {
     totalQty += Number(b.totalQty || 0);
     grandTotal += Number(b.totalSp || 0);
     const pm = b.paymentMode || "Cash";
