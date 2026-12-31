@@ -346,33 +346,10 @@
 
   /* Modals */
 
-  /* Lock background home screen when any modal/button screen is open */
+  /* Only lock the background home page while a modal popup is open */
   html.modal-open,
   body.modal-open {
     overflow: hidden !important;
-    overscroll-behavior: contain !important;
-  }
-  .modal-backdrop {
-    overscroll-behavior: contain;
-    touch-action: manipulation;
-  }
-  .modal-card,
-  .bill-card,
-  .sk-table-wrap,
-  .stock-admin-list,
-  #skCatalogSections,
-  #skCatPills {
-    touch-action: manipulation;
-  }
-  .modal-card,
-  .bill-card,
-  .sk-table-wrap,
-  .stock-admin-list,
-  #skCatalogSections,
-  #skCatPills,
-  .table-wrap {
-    overscroll-behavior: contain;
-    -webkit-overflow-scrolling: touch;
   }
 
   .modal-backdrop {
@@ -486,6 +463,19 @@
   }
   .shopkeeper-btn:hover { background: #0d9488; border-color: #0d9488; color: #fff; }
 
+  
+  .sk-search-input {
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 7px 11px !important;
+    font-size: 13px !important;
+    height: 36px !important;
+    line-height: 1.2 !important;
+    margin-bottom: 6px !important;
+    border-radius: 7px !important;
+  }
+
   .sk-modal-card {
     max-width: 980px !important; width: 96vw !important;
     height: 92vh; height: 92dvh; max-height: 92dvh !important;
@@ -508,6 +498,36 @@
   .sk-table { width: 100%; border-collapse: collapse; min-width: 680px; }
   .sk-table th { background: #0f766e; color: #fff; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.06em; padding: 9px 10px; text-align: left; position: sticky; top: 0; z-index: 2; }
   .sk-table td { padding: 9px 10px; border-bottom: 1px solid #f0ebe2; font-size: 13px; vertical-align: middle; }
+  
+  .sk-match-row td {
+    background: #bbf7d0 !important;
+    border-top: 2px solid #15803d;
+    border-bottom: 2px solid #15803d;
+    font-weight: 700 !important;
+    color: #052e16 !important;
+  }
+  .sk-match-row td.sk-price-cell {
+    background: #86efac !important;
+    color: #052e16 !important;
+  }
+  .sk-match-row td:first-child {
+    border-left: 5px solid #15803d;
+  }
+  .sk-match-row .size-pill,
+  .sk-match-row .badge-disc,
+  .sk-match-row .stock-pill {
+    background: #15803d !important;
+    color: #ffffff !important;
+    border-color: #14532d !important;
+  }
+  .sk-hl-mark {
+    background: #fef08a !important;
+    color: #052e16 !important;
+    padding: 0 2px;
+    border-radius: 3px;
+    font-weight: 800;
+  }
+
   .sk-price-cell { background: #f0fdfa !important; font-weight: 800; color: #0f766e; font-variant-numeric: tabular-nums; }
   .sk-subtabs { display: flex; gap: 6px; margin-bottom: 10px; }
   .sk-subtab { flex: 1; padding: 8px 10px; border-radius: 7px; border: 1px solid var(--border); background: #f5f2eb; color: var(--forest); font-weight: 700; font-size: 12.5px; cursor: pointer; }
@@ -955,7 +975,7 @@
           <span>SK Bill: <strong id="skSummaryBadge">0 items • ₹0</strong></span>
         </div>
       </div>
-      <input id="skSearchInput" class="search-input" type="text" placeholder="Search product, size, or category…" style="width:100%; margin-bottom:8px; padding:9px 12px; font-size:13.5px;">
+      <input id="skSearchInput" class="search-input sk-search-input" type="text" placeholder="Search product, size, or category…">
       <div class="pills" id="skCatPills" style="margin-top:0; margin-bottom:8px;"></div>
       <div class="sk-table-wrap" id="skCatalogSections" style="padding:8px; background:#f5f2eb;"></div>
       <div class="modal-btns" style="flex-wrap:wrap;">
@@ -3995,6 +4015,45 @@ function bindShopkeeperDelegationOnce() {
   });
 }
 
+function escapeRegExp(str) {
+  return String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function highlightMatchText(text, query) {
+  const safe = escapeHtml(text);
+  const terms = String(query || "").trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (terms.length === 0) return safe;
+  try {
+    const pattern = terms.map(escapeRegExp).join("|");
+    const re = new RegExp(`(${pattern})`, "gi");
+    return safe.replace(re, '<mark class="sk-hl-mark">$1</mark>');
+  } catch (e) {
+    return safe;
+  }
+}
+
+function getSkRowSearchBlob(tr, catName) {
+  const base = (tr.dataset.search || "").toLowerCase();
+  const extra = [
+    tr.dataset.name || "",
+    tr.dataset.size || "",
+    tr.dataset.mrp || "",
+    tr.dataset.sp || "",
+    tr.dataset.skPrice || "",
+    tr.dataset.skDisc || "",
+    tr.dataset.exp || "",
+    catName || ""
+  ].join(" ").toLowerCase();
+  return base + " " + extra;
+}
+
+function rowMatchesQuery(tr, catName, q) {
+  if (!q) return true;
+  const blob = getSkRowSearchBlob(tr, catName);
+  const terms = q.split(/\s+/).filter(Boolean);
+  return terms.every(t => blob.includes(t));
+}
+
 function openShopkeeperModal() {
   bindShopkeeperDelegationOnce();
   const container = document.getElementById("skCatalogSections");
@@ -4007,39 +4066,75 @@ function openShopkeeperModal() {
     rows: Array.from(sec.querySelectorAll(".product-row"))
   }));
 
-  renderSkCategoryPills(catSections, q);
+  // Render category pills counting matching rows across all categories (like main home screen)
+  const pillsWrap = document.getElementById("skCatPills");
+  if (pillsWrap) {
+    const totalMatches = catSections.reduce((acc, b) => (
+      acc + b.rows.filter(tr => rowMatchesQuery(tr, b.cat, q)).length
+    ), 0);
+    const pillItems = [
+      { cat: "ALL", label: `All (${totalMatches})` },
+      ...catSections.map(b => {
+        const cnt = b.rows.filter(tr => rowMatchesQuery(tr, b.cat, q)).length;
+        const shortName = b.cat === "Detergents & Laundry Care" ? "Detergents"
+          : b.cat === "Handwash & Personal Hygiene" ? "Handwash"
+          : b.cat === "Home & Surface Cleaning" ? "Home"
+          : b.cat === "Loose & By Weight" ? "Loose / Weight"
+          : b.cat === "Baby Food & Nutrition" ? "Baby Food"
+          : b.cat;
+        return { cat: b.cat, label: `${shortName} (${cnt})` };
+      })
+    ];
+    pillsWrap.innerHTML = pillItems.map(p =>
+      `<button class="pill ${activeSkCat === p.cat ? "active" : ""}" type="button" data-sk-cat="${escapeHtml(p.cat)}">${escapeHtml(p.label)}</button>`
+    ).join("");
+    pillsWrap.querySelectorAll("[data-sk-cat]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        activeSkCat = btn.dataset.skCat;
+        openShopkeeperModal();
+      });
+    });
+  }
 
+  // Filter sections by activeSkCat & query (if a category has 0 matches while searching, hide it)
   const visibleSections = catSections.filter(sec => {
     if (activeSkCat !== "ALL" && sec.cat !== activeSkCat) return false;
-    return sec.rows.some(tr => !q || (tr.dataset.search || "").toLowerCase().includes(q));
+    return sec.rows.some(tr => rowMatchesQuery(tr, sec.cat, q));
   });
 
   if (visibleSections.length === 0) {
-    container.innerHTML = '<div class="empty-state" style="margin:0;">No matching shopkeeper items in this category.</div>';
+    container.innerHTML = '<div class="empty-state" style="margin:0;">No matching shopkeeper items found.</div>';
   } else {
+    const allTermsQuery = q;
     container.innerHTML = visibleSections.map((sec, sIdx) => {
-      const matching = sec.rows.filter(tr => !q || (tr.dataset.search || "").toLowerCase().includes(q));
+      const matching = sec.rows.filter(tr => rowMatchesQuery(tr, sec.cat, q));
       const rowsHtml = matching.map((tr, i) => {
         const id = tr.dataset.id;
         const skPrice = computeShopkeeperUnitPrice(tr);
-        const mrp = tr.dataset.mrp ? `₹${escapeHtml(tr.dataset.mrp)}` : "—";
+        const mrpRaw = tr.dataset.mrp ? `₹${tr.dataset.mrp}` : "—";
+        const mrp = highlightMatchText(mrpRaw, allTermsQuery);
         const baseForSkPct = tr.dataset.mrp ? parseFloat(tr.dataset.mrp) : (tr.dataset.sp ? parseFloat(tr.dataset.sp) : 0);
         const computedSkPct = (baseForSkPct > 0 && skPrice > 0 && skPrice < baseForSkPct)
           ? ((baseForSkPct - skPrice) / baseForSkPct) * 100
           : (tr.dataset.skDisc ? parseFloat(tr.dataset.skDisc) : 0);
-        const disc = (Number.isFinite(computedSkPct) && computedSkPct > 0) ? `${computedSkPct.toFixed(1)}% OFF` : "—";
+        const discRaw = (Number.isFinite(computedSkPct) && computedSkPct > 0) ? `${computedSkPct.toFixed(1)}% OFF` : "—";
+        const disc = highlightMatchText(discRaw, allTermsQuery);
+        const skPriceFormatted = `₹${formatMoneyDisplay(skPrice)}`;
+        const skPriceHtml = highlightMatchText(skPriceFormatted, allTermsQuery);
         const stock = Math.max(0, parseInt(tr.dataset.stock || "0", 10));
         const stockCls = stock === 0 ? "stock-pill out" : (stock <= 5 ? "stock-pill low" : "stock-pill");
+        const stockHtml = highlightMatchText(String(stock), allTermsQuery);
         const qVal = skCart[id] || 0;
+        const rowCls = q ? ' class="sk-match-row"' : "";
         return `
-          <tr>
+          <tr${rowCls}>
             <td class="ctr idx-cell">${String(i + 1).padStart(2, "0")}</td>
-            <td class="name-cell">${escapeHtml(tr.dataset.name)}</td>
-            <td class="ctr"><span class="size-pill">${escapeHtml(tr.dataset.size)}</span></td>
+            <td class="name-cell">${highlightMatchText(tr.dataset.name, allTermsQuery)}</td>
+            <td class="ctr"><span class="size-pill">${highlightMatchText(tr.dataset.size, allTermsQuery)}</span></td>
             <td class="num mrp-cell">${mrp}</td>
-            <td class="num sk-price-cell">₹${formatMoneyDisplay(skPrice)}</td>
-            <td class="ctr"><span class="badge-disc">${escapeHtml(disc)}</span></td>
-            <td class="ctr"><span class="${stockCls}">${stock}</span></td>
+            <td class="num sk-price-cell">${skPriceHtml}</td>
+            <td class="ctr"><span class="badge-disc">${disc}</span></td>
+            <td class="ctr"><span class="${stockCls}">${stockHtml}</span></td>
             <td class="ctr">
               <div class="qty-box">
                 <button class="qty-btn minus" type="button" data-sk-minus="${escapeHtml(id)}">−</button>
@@ -4053,7 +4148,7 @@ function openShopkeeperModal() {
       return `
         <section class="cat-block" style="margin-bottom:12px;">
           <div class="cat-header" style="background:#0f766e;">
-            <span class="cat-title"><span class="cat-num">${String(sIdx + 1).padStart(2, "0")}</span> ${escapeHtml(sec.cat)}</span>
+            <span class="cat-title"><span class="cat-num">${String(sIdx + 1).padStart(2, "0")}</span> ${highlightMatchText(sec.cat, allTermsQuery)}</span>
             <span class="cat-count">${matching.length} Items</span>
           </div>
           <div class="table-wrap">
@@ -4081,9 +4176,23 @@ function openShopkeeperModal() {
   if (sInp && !sInp.dataset.boundSkSearch) {
     sInp.dataset.boundSkSearch = "1";
     sInp.addEventListener("input", () => openShopkeeperModal());
+    sInp.addEventListener("keydown", e => {
+      if (e.key === "Escape") {
+        sInp.value = "";
+        openShopkeeperModal();
+      }
+    });
   }
   updateSkSummary();
   shopkeeperModal.classList.remove("hidden");
+  if (q) {
+    requestAnimationFrame(() => {
+      const targetRow = container.querySelector("tr.sk-match-row") || container.querySelector("tbody tr");
+      if (targetRow) {
+        targetRow.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    });
+  }
 }
 
 document.getElementById("skClearCartBtn").addEventListener("click", () => {
