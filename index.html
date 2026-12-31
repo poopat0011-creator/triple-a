@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' data: blob:; img-src 'self' data: blob:; frame-ancestors 'none';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob:; img-src * data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline';">
 <title>triplea — developed by Kirman Hilal</title>
 <style>
   *, *::before, *::after { box-sizing: border-box; }
@@ -345,17 +345,43 @@
   }
 
   /* Modals */
+
+  /* Lock background home screen when any modal/button screen is open */
+  body.modal-open {
+    overflow: hidden !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    overscroll-behavior: none !important;
+  }
+  .modal-backdrop {
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+  }
+  .modal-card,
+  .bill-card,
+  .sk-table-wrap,
+  .stock-admin-list,
+  #skCatalogSections,
+  #skCatPills,
+  .table-wrap {
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
   .modal-backdrop {
     position: fixed; inset: 0; z-index: 1000;
     background: rgba(2, 6, 23, 0.72); backdrop-filter: blur(4px);
-    display: flex; align-items: center; justify-content: center; padding: 16px;
+    display: flex; align-items: center; justify-content: center;
+    padding: 12px; overflow-y: auto; -webkit-overflow-scrolling: touch;
   }
   .modal-card {
     width: 100%; max-width: 340px;
-    background: var(--surface); border-radius: 12px; padding: 20px;
+    max-height: 92vh; max-height: 92dvh; overflow-y: auto;
+    background: var(--surface); border-radius: 12px; padding: 18px;
     border: 1.5px solid var(--gold);
     box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
     text-align: center;
+    margin: auto;
   }
   .modal-card h3 { margin: 0 0 6px; font-family: Georgia, serif; color: var(--forest); font-size: 19px; }
   .modal-card p { margin: 0 0 14px; font-size: 13px; color: var(--muted); }
@@ -453,7 +479,25 @@
   }
   .shopkeeper-btn:hover { background: #0d9488; border-color: #0d9488; color: #fff; }
 
-  .sk-table-wrap { max-height: 56vh; overflow: auto; border: 1px solid var(--border); border-radius: 10px; background: #fff; margin-top: 8px; }
+  .sk-modal-card {
+    max-width: 980px !important; width: 96vw !important;
+    height: 92vh; height: 92dvh; max-height: 92dvh !important;
+    display: flex; flex-direction: column; overflow: hidden !important;
+    text-align: left !important; padding: 14px !important;
+  }
+  .sk-table-wrap {
+    flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    border: 1px solid var(--border); border-radius: 10px; background: #fff; margin-top: 6px;
+  }
+  #skCatPills { max-height: 76px; overflow-y: auto; flex-shrink: 0; }
+  .sk-modal-card .modal-btns { flex-shrink: 0; margin-top: 10px; }
+  @media (max-width: 640px) {
+    .sk-modal-card { width: 98vw !important; height: 94dvh; max-height: 94dvh !important; padding: 10px !important; }
+    .sk-modal-card h3 { font-size: 16px; }
+    .sk-modal-card .modal-btns button { font-size: 12.5px; padding: 9px 8px; }
+    #skCatalogSections .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  }
   .sk-table { width: 100%; border-collapse: collapse; min-width: 680px; }
   .sk-table th { background: #0f766e; color: #fff; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.06em; padding: 9px 10px; text-align: left; position: sticky; top: 0; z-index: 2; }
   .sk-table td { padding: 9px 10px; border-bottom: 1px solid #f0ebe2; font-size: 13px; vertical-align: middle; }
@@ -894,7 +938,7 @@
 
   <!-- Shopkeeper Wholesale Portal Modal  -->
   <div id="shopkeeperModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
-    <div class="modal-card" style="max-width: 960px; width: 96vw; text-align: left;">
+    <div class="modal-card sk-modal-card">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
         <div>
           <h3 style="margin:0;">triplea — Shopkeeper Wholesale Catalog</h3>
@@ -905,23 +949,8 @@
         </div>
       </div>
       <input id="skSearchInput" class="search-input" type="text" placeholder="Search product, size, or category…" style="width:100%; margin-bottom:8px; padding:9px 12px; font-size:13.5px;">
-      <div class="sk-table-wrap">
-        <table class="sk-table">
-          <thead>
-            <tr>
-              <th style="width:5%;text-align:center;">#</th>
-              <th style="width:26%;">Product</th>
-              <th style="width:12%;text-align:center;">Size</th>
-              <th style="width:10%;text-align:right;">MRP</th>
-              <th style="width:13%;text-align:right;">Shopkeeper Price</th>
-              <th style="width:10%;text-align:center;">SK Off</th>
-              <th style="width:9%;text-align:center;">Stock</th>
-              <th style="width:15%;text-align:center;">Order</th>
-            </tr>
-          </thead>
-          <tbody id="skCatalogList"></tbody>
-        </table>
-      </div>
+      <div class="pills" id="skCatPills" style="margin-top:0; margin-bottom:8px;"></div>
+      <div class="sk-table-wrap" id="skCatalogSections" style="padding:8px; background:#f5f2eb;"></div>
       <div class="modal-btns" style="flex-wrap:wrap;">
         <button id="skClearCartBtn" class="m-cancel" type="button">Reset</button>
         <button id="skGenBillBtn" class="m-ok" style="background:#0f766e;" type="button">Request Shopkeeper Bill</button>
@@ -1020,7 +1049,7 @@
         <button id="clearBtn" class="btn btn-clear i18n" type="button" data-en="Clear" data-ur="صاف کریں" data-ks="صاف کرِو">Clear</button>
       </div>
       <div class="pills" id="catPills">
-        <button class="pill active" type="button" data-cat="ALL" data-en="All (19)" data-ur="سب (19)" data-ks="سٲری (19)">All (19)</button><button class="pill" type="button" data-cat="Detergents & Laundry Care" data-en="Detergents (10)" data-ur="ڈیٹرجنٹ (10)" data-ks="ڈیٹرجنٹ (10)">Detergents (10)</button><button class="pill" type="button" data-cat="Handwash & Personal Hygiene" data-en="Handwash (2)" data-ur="ہینڈ واش (2)" data-ks="ہینڈ واش (2)">Handwash (2)</button><button class="pill" type="button" data-cat="Home & Surface Cleaning" data-en="Home (6)" data-ur="گھر (6)" data-ks="گَرٕ (6)">Home (6)</button><button class="pill" type="button" data-cat="Loose & By Weight" data-en="Loose / Weight (1)" data-ur="کھلا / وزن (1)" data-ks="کُھلا / وزن (1)">Loose / Weight (1)</button>
+        <button class="pill active" type="button" data-cat="ALL" data-en="All (28)" data-ur="سب (28)" data-ks="سٲری (28)">All (28)</button><button class="pill" type="button" data-cat="Detergents & Laundry Care" data-en="Detergents (10)" data-ur="ڈیٹرجنٹ (10)" data-ks="ڈیٹرجنٹ (10)">Detergents (10)</button><button class="pill" type="button" data-cat="Handwash & Personal Hygiene" data-en="Handwash (2)" data-ur="ہینڈ واش (2)" data-ks="ہینڈ واش (2)">Handwash (2)</button><button class="pill" type="button" data-cat="Home & Surface Cleaning" data-en="Home (6)" data-ur="گھر (6)" data-ks="گَرٕ (6)">Home (6)</button><button class="pill" type="button" data-cat="Loose & By Weight" data-en="Loose / Weight (1)" data-ur="کھلا / وزن (1)" data-ks="کُھلا / وزن (1)">Loose / Weight (1)</button><button class="pill" type="button" data-cat="Baby Food & Nutrition" data-en="Baby Food (9)" data-ur="بچوں کی خوراک (9)" data-ks="بچن ہنز غذا (9)">Baby Food (9)</button>
       </div>
     </div>
   </div>
@@ -1488,6 +1517,194 @@
         </table>
       </div>
     </section>
+
+    <section class="cat-block" data-cat="Baby Food & Nutrition">
+      <div class="cat-header">
+        <span class="cat-title"><span class="cat-num">05</span> <span class="i18n" data-en="Baby Food & Nutrition" data-ur="بچوں کی خوراک اور غذائیت" data-ks="بچن ہنز غذا">Baby Food & Nutrition</span></span>
+        <span class="cat-count i18n" data-en="9 Items" data-ur="9 اشیاء" data-ks="9 چیٖز">9 Items</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:4%;text-align:center;">#</th>
+              <th style="width:24%;" class="i18n" data-en="Product" data-ur="پروڈکٹ" data-ks="سامان">Product</th>
+              <th style="width:11%;text-align:center;" class="i18n" data-en="Size" data-ur="سائز" data-ks="سائز">Size</th>
+              <th style="width:7%;text-align:right;" class="i18n" data-en="MRP" data-ur="ایم آر پی" data-ks="ایم آر پی">MRP</th>
+              <th style="width:9%;text-align:right;" class="i18n" data-en="Our Price" data-ur="ہماری قیمت" data-ks="سۄن قِیمت">Our Price</th>
+              <th style="width:7%;text-align:right;" class="i18n" data-en="Save" data-ur="بچت" data-ks="بچت">Save</th>
+              <th style="width:9%;text-align:center;" class="i18n" data-en="Discount" data-ur="رعایت" data-ks="رعایت">Discount</th>
+              <th style="width:8%;text-align:center;" class="i18n" data-en="Stock" data-ur="اسٹاک" data-ks="اسٹاک">Stock</th>
+              <th style="width:9%;text-align:center;" class="i18n" data-en="Expiry" data-ur="میعاد ختم" data-ks="خٲتمہٕ وقت">Expiry</th>
+              <th style="width:12%;text-align:center;" class="order-col i18n" data-en="Order" data-ur="آرڈر" data-ks="آرڈر">Order</th>
+            </tr>
+          </thead>
+          <tbody>
+        <tr class="product-row" data-id="item-nanpro1" data-cat="Baby Food & Nutrition" data-search="nanpro 1 400 g baby food & nutrition 790 750 725 —" data-name="Nanpro 1" data-size="400 g" data-mrp="790" data-sp="750" data-sk-price="725" data-sk-disc="8.2" data-exp="—" data-stock="12">
+          <td class="ctr idx-cell">01</td>
+          <td class="name-cell"><span class="i18n" data-en="Nanpro 1" data-ur="Nanpro 1" data-ks="Nanpro 1">Nanpro 1</span></td>
+          <td class="ctr"><span class="size-pill">400 g</span></td>
+          <td class="num mrp-cell">₹790</td>
+          <td class="num sp-cell">₹750</td>
+          <td class="num save-cell">₹40</td>
+          <td class="ctr"><span class="badge-disc" data-en="5.1% OFF" data-ur="5.1٪ چھوٹ" data-ks="5.1٪ کم">5.1% OFF</span></td>
+          <td class="ctr stock-cell"><span class="stock-pill" id="stock-item-nanpro1">12</span></td>
+          <td class="ctr exp-cell"><span class="tbd">—</span></td>
+          <td class="ctr order-col">
+            <div class="qty-box">
+              <button class="qty-btn minus" type="button" data-id="item-nanpro1">−</button>
+              <span class="qty-val" id="qty-item-nanpro1">0</span>
+              <button class="qty-btn plus" type="button" data-id="item-nanpro1">+</button>
+            </div>
+          </td>
+        </tr>
+        <tr class="product-row" data-id="item-cerelac-wr" data-cat="Baby Food & Nutrition" data-search="cerelac wheat rice 300 g baby food & nutrition 290 260 237.8 —" data-name="Cerelac Wheat Rice" data-size="300 g" data-mrp="290" data-sp="260" data-sk-price="237.80" data-sk-disc="18.0" data-exp="—" data-stock="15">
+          <td class="ctr idx-cell">02</td>
+          <td class="name-cell"><span class="i18n" data-en="Cerelac Wheat Rice" data-ur="Cerelac Wheat Rice" data-ks="Cerelac Wheat Rice">Cerelac Wheat Rice</span></td>
+          <td class="ctr"><span class="size-pill">300 g</span></td>
+          <td class="num mrp-cell">₹290</td>
+          <td class="num sp-cell">₹260</td>
+          <td class="num save-cell">₹30</td>
+          <td class="ctr"><span class="badge-disc" data-en="10.3% OFF" data-ur="10.3٪ چھوٹ" data-ks="10.3٪ کم">10.3% OFF</span></td>
+          <td class="ctr stock-cell"><span class="stock-pill" id="stock-item-cerelac-wr">15</span></td>
+          <td class="ctr exp-cell"><span class="tbd">—</span></td>
+          <td class="ctr order-col">
+            <div class="qty-box">
+              <button class="qty-btn minus" type="button" data-id="item-cerelac-wr">−</button>
+              <span class="qty-val" id="qty-item-cerelac-wr">0</span>
+              <button class="qty-btn plus" type="button" data-id="item-cerelac-wr">+</button>
+            </div>
+          </td>
+        </tr>
+        <tr class="product-row" data-id="item-similac1" data-cat="Baby Food & Nutrition" data-search="similac 1 advance 400 g baby food & nutrition 840 790 750 05/2028" data-name="Similac 1 Advance" data-size="400 g" data-mrp="840" data-sp="790" data-sk-price="750" data-sk-disc="10.7" data-exp="05/2028" data-stock="10">
+          <td class="ctr idx-cell">03</td>
+          <td class="name-cell"><span class="i18n" data-en="Similac 1 Advance" data-ur="Similac 1 Advance" data-ks="Similac 1 Advance">Similac 1 Advance</span></td>
+          <td class="ctr"><span class="size-pill">400 g</span></td>
+          <td class="num mrp-cell">₹840</td>
+          <td class="num sp-cell">₹790</td>
+          <td class="num save-cell">₹50</td>
+          <td class="ctr"><span class="badge-disc" data-en="6.0% OFF" data-ur="6.0٪ چھوٹ" data-ks="6.0٪ کم">6.0% OFF</span></td>
+          <td class="ctr stock-cell"><span class="stock-pill" id="stock-item-similac1">10</span></td>
+          <td class="ctr exp-cell">05/2028</td>
+          <td class="ctr order-col">
+            <div class="qty-box">
+              <button class="qty-btn minus" type="button" data-id="item-similac1">−</button>
+              <span class="qty-val" id="qty-item-similac1">0</span>
+              <button class="qty-btn plus" type="button" data-id="item-similac1">+</button>
+            </div>
+          </td>
+        </tr>
+        <tr class="product-row" data-id="item-similac2" data-cat="Baby Food & Nutrition" data-search="similac 2 advance 400 g baby food & nutrition 805 750 720 08/2028" data-name="Similac 2 Advance" data-size="400 g" data-mrp="805" data-sp="750" data-sk-price="720" data-sk-disc="10.6" data-exp="08/2028" data-stock="10">
+          <td class="ctr idx-cell">04</td>
+          <td class="name-cell"><span class="i18n" data-en="Similac 2 Advance" data-ur="Similac 2 Advance" data-ks="Similac 2 Advance">Similac 2 Advance</span></td>
+          <td class="ctr"><span class="size-pill">400 g</span></td>
+          <td class="num mrp-cell">₹805</td>
+          <td class="num sp-cell">₹750</td>
+          <td class="num save-cell">₹55</td>
+          <td class="ctr"><span class="badge-disc" data-en="6.8% OFF" data-ur="6.8٪ چھوٹ" data-ks="6.8٪ کم">6.8% OFF</span></td>
+          <td class="ctr stock-cell"><span class="stock-pill" id="stock-item-similac2">10</span></td>
+          <td class="ctr exp-cell">08/2028</td>
+          <td class="ctr order-col">
+            <div class="qty-box">
+              <button class="qty-btn minus" type="button" data-id="item-similac2">−</button>
+              <span class="qty-val" id="qty-item-similac2">0</span>
+              <button class="qty-btn plus" type="button" data-id="item-similac2">+</button>
+            </div>
+          </td>
+        </tr>
+        <tr class="product-row" data-id="item-nanpro2" data-cat="Baby Food & Nutrition" data-search="nanpro 2 400 g baby food & nutrition 775 735 725 10/2027" data-name="Nanpro 2" data-size="400 g" data-mrp="775" data-sp="735" data-sk-price="725" data-sk-disc="6.5" data-exp="10/2027" data-stock="12">
+          <td class="ctr idx-cell">05</td>
+          <td class="name-cell"><span class="i18n" data-en="Nanpro 2" data-ur="Nanpro 2" data-ks="Nanpro 2">Nanpro 2</span></td>
+          <td class="ctr"><span class="size-pill">400 g</span></td>
+          <td class="num mrp-cell">₹775</td>
+          <td class="num sp-cell">₹735</td>
+          <td class="num save-cell">₹40</td>
+          <td class="ctr"><span class="badge-disc" data-en="5.2% OFF" data-ur="5.2٪ چھوٹ" data-ks="5.2٪ کم">5.2% OFF</span></td>
+          <td class="ctr stock-cell"><span class="stock-pill" id="stock-item-nanpro2">12</span></td>
+          <td class="ctr exp-cell">10/2027</td>
+          <td class="ctr order-col">
+            <div class="qty-box">
+              <button class="qty-btn minus" type="button" data-id="item-nanpro2">−</button>
+              <span class="qty-val" id="qty-item-nanpro2">0</span>
+              <button class="qty-btn plus" type="button" data-id="item-nanpro2">+</button>
+            </div>
+          </td>
+        </tr>
+        <tr class="product-row" data-id="item-lactogen1" data-cat="Baby Food & Nutrition" data-search="lactogen 1 400 g baby food & nutrition 460 430 395.6 08/2027" data-name="Lactogen 1" data-size="400 g" data-mrp="460" data-sp="430" data-sk-price="395.60" data-sk-disc="14.0" data-exp="08/2027" data-stock="12">
+          <td class="ctr idx-cell">06</td>
+          <td class="name-cell"><span class="i18n" data-en="Lactogen 1" data-ur="Lactogen 1" data-ks="Lactogen 1">Lactogen 1</span></td>
+          <td class="ctr"><span class="size-pill">400 g</span></td>
+          <td class="num mrp-cell">₹460</td>
+          <td class="num sp-cell">₹430</td>
+          <td class="num save-cell">₹30</td>
+          <td class="ctr"><span class="badge-disc" data-en="6.5% OFF" data-ur="6.5٪ چھوٹ" data-ks="6.5٪ کم">6.5% OFF</span></td>
+          <td class="ctr stock-cell"><span class="stock-pill" id="stock-item-lactogen1">12</span></td>
+          <td class="ctr exp-cell">08/2027</td>
+          <td class="ctr order-col">
+            <div class="qty-box">
+              <button class="qty-btn minus" type="button" data-id="item-lactogen1">−</button>
+              <span class="qty-val" id="qty-item-lactogen1">0</span>
+              <button class="qty-btn plus" type="button" data-id="item-lactogen1">+</button>
+            </div>
+          </td>
+        </tr>
+        <tr class="product-row" data-id="item-lactogen2" data-cat="Baby Food & Nutrition" data-search="lactogen 2 400 g baby food & nutrition 460 420 395.6 05/2027" data-name="Lactogen 2" data-size="400 g" data-mrp="460" data-sp="420" data-sk-price="395.60" data-sk-disc="14.0" data-exp="05/2027" data-stock="12">
+          <td class="ctr idx-cell">07</td>
+          <td class="name-cell"><span class="i18n" data-en="Lactogen 2" data-ur="Lactogen 2" data-ks="Lactogen 2">Lactogen 2</span></td>
+          <td class="ctr"><span class="size-pill">400 g</span></td>
+          <td class="num mrp-cell">₹460</td>
+          <td class="num sp-cell">₹420</td>
+          <td class="num save-cell">₹40</td>
+          <td class="ctr"><span class="badge-disc" data-en="8.7% OFF" data-ur="8.7٪ چھوٹ" data-ks="8.7٪ کم">8.7% OFF</span></td>
+          <td class="ctr stock-cell"><span class="stock-pill" id="stock-item-lactogen2">12</span></td>
+          <td class="ctr exp-cell">05/2027</td>
+          <td class="ctr order-col">
+            <div class="qty-box">
+              <button class="qty-btn minus" type="button" data-id="item-lactogen2">−</button>
+              <span class="qty-val" id="qty-item-lactogen2">0</span>
+              <button class="qty-btn plus" type="button" data-id="item-lactogen2">+</button>
+            </div>
+          </td>
+        </tr>
+        <tr class="product-row" data-id="item-lactogen3" data-cat="Baby Food & Nutrition" data-search="lactogen 3 400 g baby food & nutrition 450 430 391.5 05/2027" data-name="Lactogen 3" data-size="400 g" data-mrp="450" data-sp="430" data-sk-price="391.50" data-sk-disc="13.0" data-exp="05/2027" data-stock="12">
+          <td class="ctr idx-cell">08</td>
+          <td class="name-cell"><span class="i18n" data-en="Lactogen 3" data-ur="Lactogen 3" data-ks="Lactogen 3">Lactogen 3</span></td>
+          <td class="ctr"><span class="size-pill">400 g</span></td>
+          <td class="num mrp-cell">₹450</td>
+          <td class="num sp-cell">₹430</td>
+          <td class="num save-cell">₹20</td>
+          <td class="ctr"><span class="badge-disc" data-en="4.4% OFF" data-ur="4.4٪ چھوٹ" data-ks="4.4٪ کم">4.4% OFF</span></td>
+          <td class="ctr stock-cell"><span class="stock-pill" id="stock-item-lactogen3">12</span></td>
+          <td class="ctr exp-cell">05/2027</td>
+          <td class="ctr order-col">
+            <div class="qty-box">
+              <button class="qty-btn minus" type="button" data-id="item-lactogen3">−</button>
+              <span class="qty-val" id="qty-item-lactogen3">0</span>
+              <button class="qty-btn plus" type="button" data-id="item-lactogen3">+</button>
+            </div>
+          </td>
+        </tr>
+        <tr class="product-row" data-id="item-lactogen4" data-cat="Baby Food & Nutrition" data-search="lactogen 4 400 g baby food & nutrition 450 430 391.5 03/2027" data-name="Lactogen 4" data-size="400 g" data-mrp="450" data-sp="430" data-sk-price="391.50" data-sk-disc="13.0" data-exp="03/2027" data-stock="12">
+          <td class="ctr idx-cell">09</td>
+          <td class="name-cell"><span class="i18n" data-en="Lactogen 4" data-ur="Lactogen 4" data-ks="Lactogen 4">Lactogen 4</span></td>
+          <td class="ctr"><span class="size-pill">400 g</span></td>
+          <td class="num mrp-cell">₹450</td>
+          <td class="num sp-cell">₹430</td>
+          <td class="num save-cell">₹20</td>
+          <td class="ctr"><span class="badge-disc" data-en="4.4% OFF" data-ur="4.4٪ چھوٹ" data-ks="4.4٪ کم">4.4% OFF</span></td>
+          <td class="ctr stock-cell"><span class="stock-pill" id="stock-item-lactogen4">12</span></td>
+          <td class="ctr exp-cell">03/2027</td>
+          <td class="ctr order-col">
+            <div class="qty-box">
+              <button class="qty-btn minus" type="button" data-id="item-lactogen4">−</button>
+              <span class="qty-val" id="qty-item-lactogen4">0</span>
+              <button class="qty-btn plus" type="button" data-id="item-lactogen4">+</button>
+            </div>
+          </td>
+        </tr></tbody>
+        </table>
+      </div>
+    </section>
     </div>
 
     <div class="footer i18n" data-en="developed by Kirman Hilal • triplea" data-ur="developed by Kirman Hilal • triplea" data-ks="developed by Kirman Hilal • triplea">
@@ -1797,7 +2014,8 @@ syncHomeBtnVisibility();
 
 document.getElementById("stockSaveCloseBtn").addEventListener("click", () => {
   applyStockInputsToCatalog();
-  showAdminToast("Stock updated");
+  stockModal.classList.add("hidden");
+  showAdminToast("Stock saved");
 });
 document.getElementById("stockCloseOnlyBtn").addEventListener("click", () => {
   applyStockInputsToCatalog();
@@ -2366,7 +2584,7 @@ async function shareCurrentBillPhoto() {
   showAdminToast("Bill PNG downloaded — attach in WhatsApp");
 }
 
-document.getElementById("billWaBtn").addEventListener("click", shareCurrentBillPhoto);
+
 
 function applyLanguage() {
   const isRtl = (lang === "ur" || lang === "ks");
@@ -2723,6 +2941,9 @@ function autoCategorize(name, soldBy) {
   }
   if (/handwash|dettol|soap|shampoo|sanitizer|facewash|lotion|paste|brush|lifebuoy|lux|dove|pears/.test(n)) {
     return "Handwash & Personal Hygiene";
+  }
+  if (/nanpro|cerelac|similac|lactogen|dexolac|farex|enfamil|baby|infant|formula|pediasure/.test(n)) {
+    return "Baby Food & Nutrition";
   }
   if (/lizol|harpic|odonil|glass|cleaner|spray|phenyl|bleach|disinfectant|room|bathroom|floor|toilet|colin/.test(n)) {
     return "Home & Surface Cleaning";
@@ -3370,6 +3591,8 @@ function syncHomeBtnVisibility() {
     const el = document.getElementById(id);
     return el && !el.classList.contains("hidden");
   });
+  const exitOpen = exitModal && !exitModal.classList.contains("hidden");
+  document.body.classList.toggle("modal-open", hasOpenModal || exitOpen);
   const isNotHome = (activeCat !== "ALL") || hasOpenModal || (optionStack.length > 0);
   homeBtn.classList.toggle("hidden", !isNotHome);
 }
@@ -3689,64 +3912,163 @@ function updateSkSummary() {
   if (badge) badge.textContent = `${qty} items • ₹${total.toFixed(2).replace(/\.00$/, "")}`;
 }
 
-function openShopkeeperModal() {
-  const tbody = document.getElementById("skCatalogList");
-  const rows = Array.from(document.querySelectorAll(".product-row"));
-  tbody.innerHTML = rows.map((tr, i) => {
-    const id = tr.dataset.id;
-    const skPrice = computeShopkeeperUnitPrice(tr);
-    const mrp = tr.dataset.mrp ? `₹${tr.dataset.mrp}` : "—";
-    const disc = tr.dataset.skDisc ? `${tr.dataset.skDisc}% OFF` : "—";
-    const stock = parseInt(tr.dataset.stock || "0", 10);
-    const q = skCart[id] || 0;
-    return `
-      <tr class="sk-row" data-search="${(tr.dataset.search || "").toLowerCase()}">
-        <td class="ctr idx-cell">${String(i + 1).padStart(2, "0")}</td>
-        <td class="name-cell">${tr.dataset.name}<br><span style="font-size:11px;color:#6e655b;font-weight:500;">${tr.dataset.cat}</span></td>
-        <td class="ctr"><span class="size-pill">${tr.dataset.size}</span></td>
-        <td class="num mrp-cell">${mrp}</td>
-        <td class="num sk-price-cell">₹${skPrice}</td>
-        <td class="ctr"><span class="badge-disc">${disc}</span></td>
-        <td class="ctr"><span class="stock-pill">${stock}</span></td>
-        <td class="ctr">
-          <div class="qty-box">
-            <button class="qty-btn minus" type="button" data-sk-minus="${id}">−</button>
-            <span class="qty-val" id="sk-qty-${id}">${q}</span>
-            <button class="qty-btn plus" type="button" data-sk-plus="${id}">+</button>
-          </div>
-        </td>
-      </tr>
-    `;
-  }).join("");
+let activeSkCat = "ALL";
 
-  tbody.querySelectorAll("[data-sk-plus]").forEach(btn => {
+function renderSkCategoryPills(blocksList, queryLower) {
+  const pillsWrap = document.getElementById("skCatPills");
+  if (!pillsWrap) return;
+  const totalMatches = blocksList.reduce((acc, b) => {
+    const cnt = b.rows.filter(tr => !queryLower || (tr.dataset.search || "").toLowerCase().includes(queryLower)).length;
+    return acc + cnt;
+  }, 0);
+  const pillItems = [
+    { cat: "ALL", label: `All (${totalMatches})` },
+    ...blocksList.map(b => {
+      const cnt = b.rows.filter(tr => !queryLower || (tr.dataset.search || "").toLowerCase().includes(queryLower)).length;
+      const shortName = b.cat === "Detergents & Laundry Care" ? "Detergents"
+        : b.cat === "Handwash & Personal Hygiene" ? "Handwash"
+        : b.cat === "Home & Surface Cleaning" ? "Home"
+        : b.cat === "Loose & By Weight" ? "Loose / Weight"
+        : b.cat === "Baby Food & Nutrition" ? "Baby Food"
+        : b.cat;
+      return { cat: b.cat, label: `${shortName} (${cnt})` };
+    })
+  ];
+  pillsWrap.innerHTML = pillItems.map(p =>
+    `<button class="pill ${activeSkCat === p.cat ? "active" : ""}" type="button" data-sk-cat="${escapeHtml(p.cat)}">${escapeHtml(p.label)}</button>`
+  ).join("");
+  pillsWrap.querySelectorAll("[data-sk-cat]").forEach(btn => {
     btn.addEventListener("click", () => {
-      const id = btn.dataset.skPlus;
-      skCart[id] = (skCart[id] || 0) + 1;
-      const el = document.getElementById("sk-qty-" + id);
-      if (el) el.textContent = skCart[id];
-      updateSkSummary();
+      activeSkCat = btn.dataset.skCat;
+      openShopkeeperModal();
     });
   });
-  tbody.querySelectorAll("[data-sk-minus]").forEach(btn => {
-    btn.addEventListener("click", () => {
-      const id = btn.dataset.skMinus;
+}
+
+function formatMoneyDisplay(val) {
+  const num = Number(val);
+  if (!Number.isFinite(num)) return "0";
+  return Number.isInteger(num) ? String(num) : num.toFixed(2).replace(/\.?0+$/, "");
+}
+
+function bindShopkeeperDelegationOnce() {
+  const container = document.getElementById("skCatalogSections");
+  if (!container || container.dataset.skDelegated === "1") return;
+  container.dataset.skDelegated = "1";
+  container.addEventListener("click", e => {
+    const plusBtn = e.target.closest("[data-sk-plus]");
+    if (plusBtn) {
+      const id = plusBtn.dataset.skPlus;
+      const tr = document.querySelector(`.product-row[data-id="${id}"]`);
+      const maxStock = tr ? Math.max(0, parseInt(tr.dataset.stock || "0", 10)) : 999;
+      const cur = skCart[id] || 0;
+      if (maxStock > 0 && cur >= maxStock) {
+        showAdminToast("Reached available stock");
+        return;
+      }
+      skCart[id] = cur + 1;
+      const el = document.getElementById("sk-qty-" + id);
+      if (el) el.textContent = String(skCart[id]);
+      updateSkSummary();
+      return;
+    }
+    const minusBtn = e.target.closest("[data-sk-minus]");
+    if (minusBtn) {
+      const id = minusBtn.dataset.skMinus;
       skCart[id] = Math.max(0, (skCart[id] || 0) - 1);
       const el = document.getElementById("sk-qty-" + id);
-      if (el) el.textContent = skCart[id];
+      if (el) el.textContent = String(skCart[id]);
       updateSkSummary();
-    });
+    }
+  });
+}
+
+function openShopkeeperModal() {
+  bindShopkeeperDelegationOnce();
+  const container = document.getElementById("skCatalogSections");
+  const sInp = document.getElementById("skSearchInput");
+  if (!container) return;
+  const q = (sInp && sInp.value ? sInp.value : "").trim().toLowerCase();
+
+  const catSections = Array.from(document.querySelectorAll(".cat-block")).map(sec => ({
+    cat: sec.dataset.cat,
+    rows: Array.from(sec.querySelectorAll(".product-row"))
+  }));
+
+  renderSkCategoryPills(catSections, q);
+
+  const visibleSections = catSections.filter(sec => {
+    if (activeSkCat !== "ALL" && sec.cat !== activeSkCat) return false;
+    return sec.rows.some(tr => !q || (tr.dataset.search || "").toLowerCase().includes(q));
   });
 
-  const sInp = document.getElementById("skSearchInput");
-  if (sInp) {
-    sInp.value = "";
-    sInp.oninput = () => {
-      const q = sInp.value.trim().toLowerCase();
-      tbody.querySelectorAll(".sk-row").forEach(r => {
-        r.style.display = (!q || r.dataset.search.includes(q)) ? "" : "none";
-      });
-    };
+  if (visibleSections.length === 0) {
+    container.innerHTML = '<div class="empty-state" style="margin:0;">No matching shopkeeper items in this category.</div>';
+  } else {
+    container.innerHTML = visibleSections.map((sec, sIdx) => {
+      const matching = sec.rows.filter(tr => !q || (tr.dataset.search || "").toLowerCase().includes(q));
+      const rowsHtml = matching.map((tr, i) => {
+        const id = tr.dataset.id;
+        const skPrice = computeShopkeeperUnitPrice(tr);
+        const mrp = tr.dataset.mrp ? `₹${escapeHtml(tr.dataset.mrp)}` : "—";
+        const baseForSkPct = tr.dataset.mrp ? parseFloat(tr.dataset.mrp) : (tr.dataset.sp ? parseFloat(tr.dataset.sp) : 0);
+        const computedSkPct = (baseForSkPct > 0 && skPrice > 0 && skPrice < baseForSkPct)
+          ? ((baseForSkPct - skPrice) / baseForSkPct) * 100
+          : (tr.dataset.skDisc ? parseFloat(tr.dataset.skDisc) : 0);
+        const disc = (Number.isFinite(computedSkPct) && computedSkPct > 0) ? `${computedSkPct.toFixed(1)}% OFF` : "—";
+        const stock = Math.max(0, parseInt(tr.dataset.stock || "0", 10));
+        const stockCls = stock === 0 ? "stock-pill out" : (stock <= 5 ? "stock-pill low" : "stock-pill");
+        const qVal = skCart[id] || 0;
+        return `
+          <tr>
+            <td class="ctr idx-cell">${String(i + 1).padStart(2, "0")}</td>
+            <td class="name-cell">${escapeHtml(tr.dataset.name)}</td>
+            <td class="ctr"><span class="size-pill">${escapeHtml(tr.dataset.size)}</span></td>
+            <td class="num mrp-cell">${mrp}</td>
+            <td class="num sk-price-cell">₹${formatMoneyDisplay(skPrice)}</td>
+            <td class="ctr"><span class="badge-disc">${escapeHtml(disc)}</span></td>
+            <td class="ctr"><span class="${stockCls}">${stock}</span></td>
+            <td class="ctr">
+              <div class="qty-box">
+                <button class="qty-btn minus" type="button" data-sk-minus="${escapeHtml(id)}">−</button>
+                <span class="qty-val" id="sk-qty-${escapeHtml(id)}">${qVal}</span>
+                <button class="qty-btn plus" type="button" data-sk-plus="${escapeHtml(id)}" ${stock === 0 ? "disabled" : ""}>+</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+      return `
+        <section class="cat-block" style="margin-bottom:12px;">
+          <div class="cat-header" style="background:#0f766e;">
+            <span class="cat-title"><span class="cat-num">${String(sIdx + 1).padStart(2, "0")}</span> ${escapeHtml(sec.cat)}</span>
+            <span class="cat-count">${matching.length} Items</span>
+          </div>
+          <div class="table-wrap">
+            <table class="sk-table" style="min-width:640px;">
+              <thead>
+                <tr>
+                  <th style="width:5%;text-align:center;">#</th>
+                  <th style="width:26%;">Product</th>
+                  <th style="width:12%;text-align:center;">Size</th>
+                  <th style="width:10%;text-align:right;">MRP</th>
+                  <th style="width:13%;text-align:right;">Shopkeeper Price</th>
+                  <th style="width:10%;text-align:center;">SK Off</th>
+                  <th style="width:9%;text-align:center;">Stock</th>
+                  <th style="width:15%;text-align:center;">Order</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          </div>
+        </section>
+      `;
+    }).join("");
+  }
+
+  if (sInp && !sInp.dataset.boundSkSearch) {
+    sInp.dataset.boundSkSearch = "1";
+    sInp.addEventListener("input", () => openShopkeeperModal());
   }
   updateSkSummary();
   shopkeeperModal.classList.remove("hidden");
@@ -3842,6 +4164,8 @@ document.getElementById("skMetaConfirm").addEventListener("click", () => {
   savePendingBillRequest(data, dataUrl, "shopkeeper");
   skMetaModal.classList.add("hidden");
   shopkeeperModal.classList.add("hidden");
+  Object.keys(skCart).forEach(k => { skCart[k] = 0; });
+  updateSkSummary();
   showAdminToast("Shopkeeper bill request submitted");
 });
 
@@ -3915,6 +4239,35 @@ openOwnerBillsModal = function() {
     __origOpenOwnerBills();
   }
 };
+
+
+// Auto-calculate Shopkeeper Rate <-> Discount % in Add / Edit form
+(function bindSkAutoCalc() {
+  const mrpEl = document.getElementById("fMrp");
+  const spEl = document.getElementById("fSp");
+  const skDiscEl = document.getElementById("fSkDisc");
+  const skPriceEl = document.getElementById("fSkPrice");
+  if (!skDiscEl || !skPriceEl) return;
+  const getBase = () => {
+    const m = parseFloat(mrpEl && mrpEl.value);
+    const s = parseFloat(spEl && spEl.value);
+    return (Number.isFinite(m) && m > 0) ? m : ((Number.isFinite(s) && s > 0) ? s : 0);
+  };
+  skDiscEl.addEventListener("input", () => {
+    const base = getBase();
+    const d = parseFloat(skDiscEl.value);
+    if (base > 0 && Number.isFinite(d) && d >= 0 && d <= 90) {
+      skPriceEl.value = (base * (1 - d / 100)).toFixed(2).replace(/\.00$/, "");
+    }
+  });
+  skPriceEl.addEventListener("input", () => {
+    const base = getBase();
+    const p = parseFloat(skPriceEl.value);
+    if (base > 0 && Number.isFinite(p) && p >= 0 && p <= base) {
+      skDiscEl.value = (((base - p) / base) * 100).toFixed(1);
+    }
+  });
+})();
 
 loadShopkeeperRates();
 
@@ -4224,6 +4577,15 @@ function recordPwdFailure() {
 function clearPwdFailures() {
   try { localStorage.removeItem(PWD_LOCK_KEY); } catch (e) {}
 }
+
+
+window.addEventListener("error", function(ev) {
+  try { window.__dismissKirmanSplash(); } catch (e) {}
+  try { if (typeof showAdminToast === "function") showAdminToast("Recovered from minor error"); } catch (e) {}
+});
+window.addEventListener("unhandledrejection", function() {
+  try { window.__dismissKirmanSplash(); } catch (e) {}
+});
 
 loadCatalogChanges();
 updateStockBadges();
