@@ -1076,7 +1076,7 @@
         <button id="clearBtn" class="btn btn-clear i18n" type="button" data-en="Clear" data-ur="صاف کریں" data-ks="صاف کرِو">Clear</button>
       </div>
       <div class="pills" id="catPills">
-        <button class="pill active" type="button" data-cat="ALL" data-en="All (28)" data-ur="سب (28)" data-ks="سٲری (28)">All (28)</button><button class="pill" type="button" data-cat="Detergents & Laundry Care" data-en="Detergents (10)" data-ur="ڈیٹرجنٹ (10)" data-ks="ڈیٹرجنٹ (10)">Detergents (10)</button><button class="pill" type="button" data-cat="Handwash & Personal Hygiene" data-en="Handwash (2)" data-ur="ہینڈ واش (2)" data-ks="ہینڈ واش (2)">Handwash (2)</button><button class="pill" type="button" data-cat="Home & Surface Cleaning" data-en="Home (6)" data-ur="گھر (6)" data-ks="گَرٕ (6)">Home (6)</button><button class="pill" type="button" data-cat="Loose & By Weight" data-en="Loose / Weight (1)" data-ur="کھلا / وزن (1)" data-ks="کُھلا / وزن (1)">Loose / Weight (1)</button><button class="pill" type="button" data-cat="Baby Food & Nutrition" data-en="Baby Food (9)" data-ur="بچوں کی خوراک (9)" data-ks="بچن ہنز غذا (9)">Baby Food (9)</button>
+        <button class="pill active" type="button" data-cat="ALL" data-en="All (29)" data-ur="سب (29)" data-ks="سٲری (29)">All (29)</button><button class="pill" type="button" data-cat="Detergents & Laundry Care" data-en="Detergents (10)" data-ur="ڈیٹرجنٹ (10)" data-ks="ڈیٹرجنٹ (10)">Detergents (10)</button><button class="pill" type="button" data-cat="Handwash & Personal Hygiene" data-en="Handwash (2)" data-ur="ہینڈ واش (2)" data-ks="ہینڈ واش (2)">Handwash (2)</button><button class="pill" type="button" data-cat="Home & Surface Cleaning" data-en="Home (6)" data-ur="گھر (6)" data-ks="گَرٕ (6)">Home (6)</button><button class="pill" type="button" data-cat="Loose & By Weight" data-en="Loose / Weight (2)" data-ur="کھلا / وزن (2)" data-ks="کُھلا / وزن (2)">Loose / Weight (2)</button><button class="pill" type="button" data-cat="Baby Food & Nutrition" data-en="Baby Food (9)" data-ur="بچوں کی خوراک (9)" data-ks="بچن ہنز غذا (9)">Baby Food (9)</button>
       </div>
     </div>
   </div>
@@ -1508,7 +1508,7 @@
     <section class="cat-block" data-cat="Loose & By Weight">
       <div class="cat-header">
         <span class="cat-title"><span class="cat-num">04</span> <span class="i18n" data-en="Loose & By Weight" data-ur="کھلا اور وزن کے حساب سے" data-ks="کُھلا تہٕ وزن مطابق">Loose & By Weight</span></span>
-        <span class="cat-count i18n" data-en="1 Items" data-ur="1 اشیاء" data-ks="1 چیٖز">1 Items</span>
+        <span class="cat-count i18n" data-en="2 Items" data-ur="2 اشیاء" data-ks="2 چیٖز">2 Items</span>
       </div>
       <div class="table-wrap">
         <table>
@@ -1539,6 +1539,20 @@
           <td class="ctr exp-cell"><span class="tbd">—</span></td>
           <td class="ctr order-col">
             <button class="weight-btn" type="button" data-weight-id="item-sugar">Qty / ₹</button>
+          </td>
+        </tr>
+        <tr class="product-row" data-id="item-mishri-nabad" data-cat="Loose & By Weight" data-soldby="weight" data-search="mishri nabad مصری نباد مصری نباد 200 g 30 150 per 1 kg loose & by weight کھلا اور وزن کے حساب سے —" data-name="Mishri Nabad" data-size="per 1 kg (200 g = ₹30)" data-mrp="" data-sp="150" data-exp="—" data-stock="20">
+          <td class="ctr idx-cell">02</td>
+          <td class="name-cell"><span class="i18n" data-en="Mishri Nabad" data-ur="مصری نباد" data-ks="مصری نباد">Mishri Nabad</span></td>
+          <td class="ctr"><span class="size-pill">200 g = ₹30</span></td>
+          <td class="num mrp-cell"><span class="tbd">—</span></td>
+          <td class="num sp-cell">₹150</td>
+          <td class="num save-cell"><span class="tbd">—</span></td>
+          <td class="ctr"><span class="badge-pending" data-en="Per kg" data-ur="فی کلو" data-ks="فی کلو">Per kg</span></td>
+          <td class="ctr stock-cell"><span class="stock-pill" id="stock-item-mishri-nabad">20</span></td>
+          <td class="ctr exp-cell"><span class="tbd">—</span></td>
+          <td class="ctr order-col">
+            <button class="weight-btn" type="button" data-weight-id="item-mishri-nabad">Qty / ₹</button>
           </td>
         </tr></tbody>
         </table>
@@ -2757,11 +2771,13 @@ function formatRowHtml(item) {
       <td class="ctr stock-cell"><span class="stock-pill" id="stock-${item.id}">${stockVal}</span></td>
       <td class="ctr exp-cell">${expTxt}</td>
       <td class="ctr order-col">
-        <div class="qty-box">
+        ${(item.cat === "Loose & By Weight" || item.soldBy === "weight")
+          ? `<button class="weight-btn" type="button" data-weight-id="${item.id}">${weightCart[item.id] ? `${weightCart[item.id].grams.toFixed(0)}g / ₹${weightCart[item.id].amount.toFixed(0)}` : "Qty / ₹"}</button>`
+          : `<div class="qty-box">
           <button class="qty-btn minus" type="button" data-id="${item.id}">−</button>
           <span class="qty-val" id="qty-${item.id}">${cart[item.id] || 0}</span>
           <button class="qty-btn plus" type="button" data-id="${item.id}">+</button>
-        </div>
+        </div>`}
       </td>
     `
   };
@@ -2781,11 +2797,15 @@ function bindQtyButtonsForRow(tr) {
       updateWaBar();
     });
   });
+  tr.querySelectorAll(".weight-btn").forEach(btn => {
+    btn.addEventListener("click", () => openWeightModal(btn.dataset.weightId, false));
+  });
 }
 
 function applyItemToRow(tr, item) {
   const f = formatRowHtml(item);
   tr.dataset.cat = item.cat;
+  tr.dataset.soldby = (item.cat === "Loose & By Weight" || item.soldBy === "weight") ? "weight" : "pack";
   tr.dataset.name = item.name;
   tr.dataset.size = item.size;
   tr.dataset.mrp = f.mrpNum !== null ? String(f.mrpNum) : "";
@@ -2812,6 +2832,7 @@ function appendNewItemRow(item) {
   tr.className = "product-row";
   tr.dataset.id = item.id;
   tr.dataset.cat = item.cat;
+  tr.dataset.soldby = (item.cat === "Loose & By Weight" || item.soldBy === "weight") ? "weight" : "pack";
   tr.dataset.name = item.name;
   tr.dataset.size = item.size;
   tr.dataset.mrp = f.mrpNum !== null ? String(f.mrpNum) : "";
@@ -2995,8 +3016,10 @@ document.querySelectorAll("#sellTypeBtns .sell-type-btn").forEach(btn => {
 });
 
 // Weight / Price Calculator State
-const weightCart = {}; // { id: { grams, amount, ratePerKg } }
+const weightCart = {}; // { id: { grams, amount, ratePerKg } } (home/retail)
+const skWeightCart = {}; // { id: { grams, amount, ratePerKg } } (shopkeeper/wholesale)
 let activeWeightId = null;
+let activeWeightMode = "home"; // "home" | "shopkeeper" 
 const weightModal = document.getElementById("weightModal");
 const calcGrams = document.getElementById("calcGrams");
 const calcRupees = document.getElementById("calcRupees");
@@ -3005,7 +3028,11 @@ const weightRemoveBtn = document.getElementById("weightRemoveBtn");
 
 function getWeightRate(id) {
   const tr = document.querySelector(`.product-row[data-id="${id}"]`);
-  return tr && tr.dataset.sp ? parseFloat(tr.dataset.sp) : 0;
+  if (!tr) return 0;
+  if (activeWeightMode === "shopkeeper" && typeof computeShopkeeperUnitPrice === "function") {
+    return computeShopkeeperUnitPrice(tr);
+  }
+  return tr.dataset.sp ? parseFloat(tr.dataset.sp) : 0;
 }
 
 function updateWeightPreview() {
@@ -3050,14 +3077,16 @@ calcRupees.addEventListener("input", () => {
   updateWeightPreview();
 });
 
-function openWeightModal(id) {
+function openWeightModal(id, isSk = false) {
   const tr = document.querySelector(`.product-row[data-id="${id}"]`);
   if (!tr) return;
   activeWeightId = id;
+  activeWeightMode = isSk ? "shopkeeper" : "home";
   const rate = getWeightRate(id);
-  document.getElementById("weightModalTitle").textContent = `${tr.dataset.name} — Order by Weight or ₹`;
+  const store = isSk ? skWeightCart : weightCart;
+  document.getElementById("weightModalTitle").textContent = `${tr.dataset.name} — Order by Weight or ₹${isSk ? " (Wholesale)" : ""}`;
   document.getElementById("weightModalRate").textContent = rate > 0 ? `Rate: ₹${rate} per 1 kg (1000 g)` : "Rate not set yet";
-  const existing = weightCart[id];
+  const existing = store[id];
   if (existing) {
     calcGrams.value = existing.grams.toFixed(0);
     calcRupees.value = existing.amount.toFixed(2);
@@ -3080,31 +3109,47 @@ weightModal.addEventListener("click", e => { if (e.target === weightModal) weigh
 
 document.getElementById("weightAddBtn").addEventListener("click", () => {
   if (!activeWeightId) return;
+  const isSk = activeWeightMode === "shopkeeper";
+  const store = isSk ? skWeightCart : weightCart;
   const rate = getWeightRate(activeWeightId);
   const g = parseFloat(calcGrams.value);
   const r = parseFloat(calcRupees.value);
   if (rate > 0 && Number.isFinite(g) && g > 0 && g <= 100000) {
     const amount = Number(((g / 1000) * rate).toFixed(2));
-    weightCart[activeWeightId] = { grams: g, amount, ratePerKg: rate };
+    store[activeWeightId] = { grams: g, amount, ratePerKg: rate };
   } else if (rate > 0 && Number.isFinite(r) && r > 0 && r <= 1000000) {
     const grams = (r / rate) * 1000;
-    weightCart[activeWeightId] = { grams, amount: Number(r.toFixed(2)), ratePerKg: rate };
+    store[activeWeightId] = { grams, amount: Number(r.toFixed(2)), ratePerKg: rate };
   } else {
     return;
   }
-  const btn = document.querySelector(`.weight-btn[data-weight-id="${activeWeightId}"]`);
-  if (btn) btn.textContent = `${weightCart[activeWeightId].grams.toFixed(0)}g / ₹${weightCart[activeWeightId].amount.toFixed(0)}`;
   weightModal.classList.add("hidden");
-  updateWaBar();
+  if (isSk) {
+    const skBtn = document.querySelector(`[data-sk-weight-id="${activeWeightId}"]`);
+    if (skBtn) skBtn.textContent = `${store[activeWeightId].grams.toFixed(0)}g / ₹${store[activeWeightId].amount.toFixed(0)}`;
+    if (typeof updateSkSummary === "function") updateSkSummary();
+  } else {
+    const btn = document.querySelector(`.weight-btn[data-weight-id="${activeWeightId}"]`);
+    if (btn) btn.textContent = `${store[activeWeightId].grams.toFixed(0)}g / ₹${store[activeWeightId].amount.toFixed(0)}`;
+    updateWaBar();
+  }
 });
 
 weightRemoveBtn.addEventListener("click", () => {
   if (!activeWeightId) return;
-  delete weightCart[activeWeightId];
-  const btn = document.querySelector(`.weight-btn[data-weight-id="${activeWeightId}"]`);
-  if (btn) btn.textContent = "Qty / ₹";
+  const isSk = activeWeightMode === "shopkeeper";
+  const store = isSk ? skWeightCart : weightCart;
+  delete store[activeWeightId];
   weightModal.classList.add("hidden");
-  updateWaBar();
+  if (isSk) {
+    const skBtn = document.querySelector(`[data-sk-weight-id="${activeWeightId}"]`);
+    if (skBtn) skBtn.textContent = "Qty / ₹";
+    if (typeof updateSkSummary === "function") updateSkSummary();
+  } else {
+    const btn = document.querySelector(`.weight-btn[data-weight-id="${activeWeightId}"]`);
+    if (btn) btn.textContent = "Qty / ₹";
+    updateWaBar();
+  }
 });
 
 function isExactDuplicate(candidate, ignoreId) {
@@ -3940,6 +3985,10 @@ function updateSkSummary() {
     qty += q;
     total += computeShopkeeperUnitPrice(tr) * q;
   });
+  Object.values(skWeightCart).forEach(w => {
+    qty += 1;
+    total += w.amount;
+  });
   const badge = document.getElementById("skSummaryBadge");
   if (badge) badge.textContent = `${qty} items • ₹${total.toFixed(2).replace(/\.00$/, "")}`;
 }
@@ -3988,6 +4037,11 @@ function bindShopkeeperDelegationOnce() {
   if (!container || container.dataset.skDelegated === "1") return;
   container.dataset.skDelegated = "1";
   container.addEventListener("click", e => {
+    const weightBtn = e.target.closest("[data-sk-weight-id]");
+    if (weightBtn) {
+      openWeightModal(weightBtn.dataset.skWeightId, true);
+      return;
+    }
     const plusBtn = e.target.closest("[data-sk-plus]");
     if (plusBtn) {
       const id = plusBtn.dataset.skPlus;
@@ -4136,11 +4190,13 @@ function openShopkeeperModal() {
             <td class="ctr"><span class="badge-disc">${disc}</span></td>
             <td class="ctr"><span class="${stockCls}">${stockHtml}</span></td>
             <td class="ctr">
-              <div class="qty-box">
+              ${(sec.cat === "Loose & By Weight" || tr.dataset.soldby === "weight")
+                ? `<button class="weight-btn" type="button" data-sk-weight-id="${escapeHtml(id)}">${skWeightCart[id] ? `${skWeightCart[id].grams.toFixed(0)}g / ₹${skWeightCart[id].amount.toFixed(0)}` : "Qty / ₹"}</button>`
+                : `<div class="qty-box">
                 <button class="qty-btn minus" type="button" data-sk-minus="${escapeHtml(id)}">−</button>
                 <span class="qty-val" id="sk-qty-${escapeHtml(id)}">${qVal}</span>
                 <button class="qty-btn plus" type="button" data-sk-plus="${escapeHtml(id)}" ${stock === 0 ? "disabled" : ""}>+</button>
-              </div>
+              </div>`}
             </td>
           </tr>
         `;
@@ -4196,6 +4252,7 @@ function openShopkeeperModal() {
 }
 
 document.getElementById("skClearCartBtn").addEventListener("click", () => {
+  Object.keys(skWeightCart).forEach(k => { delete skWeightCart[k]; });
   Object.keys(skCart).forEach(k => {
     skCart[k] = 0;
     const el = document.getElementById("sk-qty-" + k);
@@ -4218,7 +4275,7 @@ document.querySelectorAll("#skPayOpts .pay-pill").forEach(btn => {
 });
 
 document.getElementById("skGenBillBtn").addEventListener("click", () => {
-  const hasAny = Object.values(skCart).some(q => q > 0);
+  const hasAny = Object.values(skCart).some(q => q > 0) || Object.keys(skWeightCart).length > 0;
   if (!hasAny) {
     showAdminToast("Select at least 1 shopkeeper item");
     return;
@@ -4252,6 +4309,13 @@ document.getElementById("skMetaConfirm").addEventListener("click", () => {
     if (mrp !== null) totalMrp += mrp * q;
     totalSk += unit * q;
     skRows.push({ name: tr.dataset.name, size: tr.dataset.size, qty: q, mrp, sp: unit, lineTotal: Number((unit * q).toFixed(2)) });
+  });
+  Object.entries(skWeightCart).forEach(([id, w]) => {
+    const tr = document.querySelector(`.product-row[data-id="${id}"]`);
+    if (!tr) return;
+    totalQty += 1;
+    totalSk += w.amount;
+    skRows.push({ name: tr.dataset.name, size: `${w.grams.toFixed(0)} g`, qty: 1, mrp: null, sp: Number(w.amount.toFixed(2)), lineTotal: Number(w.amount.toFixed(2)) });
   });
   if (skRows.length === 0) return;
 
