@@ -650,6 +650,29 @@
     body.printing-bill .bill-card { border: none; box-shadow: none; max-width: 100%; max-height: none; }
     body.printing-bill .bill-actions { display: none !important; }
   }
+
+  /* ===== Modern theme ===== */
+  :root { --forest:#0f3d33; --forest-2:#145245; --cream:#f4f7f6; --border:#e2e8e6; --text:#14201d; --muted:#5f6f6a; }
+  body { background: radial-gradient(900px 420px at 0 0,#d9f3e8 0,transparent 70%), radial-gradient(900px 420px at 100% 0,#e6e9ff 0,transparent 70%), var(--cream); background-attachment: fixed; }
+  button, .pill { border-radius: 999px !important; transition: transform .15s, box-shadow .15s, filter .15s; }
+  button:hover { filter: brightness(1.06); box-shadow: 0 6px 16px rgba(15,61,51,.16); }
+  button:active { transform: scale(.95); }
+  :focus-visible { outline: 3px solid #34d399; outline-offset: 2px; }
+  .search-input, .modal-input, .form-group input, .form-group select { border-radius: 14px !important; }
+  .table-wrap, .saved-bill-card { border-radius: 18px; box-shadow: 0 8px 28px rgba(15,61,51,.08); }
+  .qty-btn { min-width: 32px; min-height: 32px; touch-action: manipulation; }
+  .product-row { transition: background-color .15s; }
+  .product-row:hover { background: #ecfdf5; }
+  #waBar { backdrop-filter: blur(12px); box-shadow: 0 -10px 30px rgba(15,61,51,.2); }
+
+  .modal-backdrop:not(.hidden) > * { animation: pop .25s ease; }
+  @keyframes pop { from { opacity:0; transform: translateY(18px) scale(.97); } }
+  .daybook-kpi .dk-box { background: linear-gradient(135deg,#0f766e,#4f46e5); color:#fff; border-radius:16px; }
+  .daybook-kpi .dk-box * { color:#fff; }
+  #dbViews button.active { background:#0f766e; color:#fff; }
+  #miniTip { position:fixed; left:50%; bottom:calc(96px + env(safe-area-inset-bottom,0px)); transform:translateX(-50%); background:#0f3d33; color:#fff; padding:8px 16px; border-radius:99px; opacity:0; pointer-events:none; transition:opacity .2s; z-index:99999; white-space:nowrap; }
+  #miniTip.show { opacity:1; }
+  #toTop { position:fixed; right:14px; bottom:calc(150px + env(safe-area-inset-bottom,0px)); width:44px; height:44px; display:none; z-index:50; border:0; background:#0f766e; color:#fff; font-size:20px; }
 </style>
 </head>
 <body>
@@ -883,7 +906,7 @@
   <!-- Owner-Only Multi-Day Ledgerbook Modal -->
   <div id="daybookModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-card" style="max-width: 580px; text-align: left;">
-      <h3 style="text-align:center;">End Day — Ledgerbook</h3>
+      <h3 style="text-align:center;">📒 Day Book</h3>
       <p id="daybookDateLbl" style="text-align:center; margin-bottom: 10px;">All days saved automatically by date</p>
 
       <div class="sk-subtabs" style="margin-bottom:8px;">
@@ -904,6 +927,14 @@
         <select id="dbSavedDatesSelect"></select>
       </div>
 
+      <div id="dbViews" style="display:flex;gap:6px;justify-content:center;margin-bottom:8px;">
+        <button type="button" class="tab-btn" data-v="day">Daily</button><button type="button" class="tab-btn" data-v="month">Monthly</button><button type="button" class="tab-btn" data-v="year">Yearly</button>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:center;margin-bottom:8px;">
+        <button type="button" class="tab-btn" id="dbBackup">⬇️ Backup</button><button type="button" class="tab-btn" id="dbRestore">⬆️ Restore</button>
+        <input type="file" id="dbFile" accept=".json" hidden>
+      </div>
+      <select id="dbPeriod" class="modal-input" style="display:none;margin-bottom:8px;"></select>
       <div class="daybook-kpi">
         <div class="dk-box"><span>Total Bills</span><b id="dkBills">0</b></div>
         <div class="dk-box"><span>Total Qty</span><b id="dkQty">0</b></div>
@@ -1057,7 +1088,7 @@
           <button id="shopkeeperPortalBtn" class="shopkeeper-btn i18n" type="button" data-en="🔒 Shopkeeper" data-ur="🔒 دکاندار" data-ks="🔒 دُکاندار">🔒 Shopkeeper</button>
           <button id="manageCatalogBtn" class="owner-btn i18n" type="button" data-en="🔒 Add / Edit Item" data-ur="🔒 آئٹم شامل/ترمیم" data-ks="🔒 سامان جمع/تبدیل">🔒 Add / Edit Item</button>
           <button id="ownerBillsBtn" class="bills-btn i18n" type="button" data-en="🔒 Saved Bills" data-ur="🔒 محفوظ بل" data-ks="🔒 محفوظ بل">🔒 Saved Bills</button>
-          <button id="endDayBtn" class="daybook-btn i18n" type="button" data-en="🔒 End Day" data-ur="🔒 دن ختم" data-ks="🔒 دۄہ ختم">🔒 End Day</button>
+          <button id="endDayBtn" class="daybook-btn i18n" type="button" data-en="📒 Day Book" data-ur="📒 ڈے بک" data-ks="📒 ڈے بک">📒 Day Book</button>
           <button id="manageStockBtn" class="admin-btn i18n" type="button" data-en="🔒 Add Stock" data-ur="🔒 اسٹاک شامل کریں" data-ks="🔒 اسٹاک جمع کرِو">🔒 Add Stock</button>
           <button id="printPdfBtn" class="print-btn i18n" type="button" data-en="🔒 Print / PDF" data-ur="🔒 پرنٹ / پی ڈی ایف" data-ks="🔒 پرنٹ / پی ڈی ایف">🔒 Print / PDF</button>
         </div>
