@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob:; img-src * data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob:; img-src * data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' https://www.gstatic.com; connect-src 'self' https://*.googleapis.com;">
 <title>triplea — developed by Kirman Hilal</title>
 <style>
   *, *::before, *::after { box-sizing: border-box; }
@@ -673,38 +673,108 @@
   #miniTip { position:fixed; left:50%; bottom:calc(96px + env(safe-area-inset-bottom,0px)); transform:translateX(-50%); background:#0f3d33; color:#fff; padding:8px 16px; border-radius:99px; opacity:0; pointer-events:none; transition:opacity .2s; z-index:99999; white-space:nowrap; }
   #miniTip.show { opacity:1; }
   #toTop { position:fixed; right:14px; bottom:calc(150px + env(safe-area-inset-bottom,0px)); width:44px; height:44px; display:none; z-index:50; border:0; background:#0f766e; color:#fff; font-size:20px; }
+
+  .splash-title { font-size:clamp(30px,10vw,56px); background:linear-gradient(90deg,#38bdf8,#a78bfa,#34d399,#38bdf8); background-size:300% 100%; -webkit-background-clip:text; background-clip:text; color:transparent !important; animation:shine 2s linear infinite; }
+  @keyframes shine { to { background-position:300% 0; } }
+  .boot { font:13px monospace; color:#34d399; overflow:hidden; white-space:nowrap; width:0; margin:8px auto; animation:type 1.6s steps(34) .3s forwards; }
+  .boot.b2 { color:#94a3b8; animation-delay:1.9s; animation-duration:.5s; }
+  @keyframes type { to { width:34ch; } }
+  button:not(.qty-btn):not(#toTop) { position:relative; overflow:hidden; }
+  .ripple { position:absolute; border-radius:50%; background:rgba(52,211,153,.55); transform:scale(0); animation:rip .6s ease-out forwards; pointer-events:none; }
+  @keyframes rip { to { transform:scale(3); opacity:0; } }
+  .daybook-btn, .tab-btn.active { background-image:linear-gradient(110deg,#0f766e,#4f46e5,#0f766e) !important; background-size:200% 100% !important; color:#fff !important; animation:shine 4s linear infinite; }
+  .reveal { animation:rise .45s ease both; }
+  @keyframes rise { from { opacity:0; transform:translateX(-24px); } }
+  .bump { animation:bump .35s ease; display:inline-block; }
+  @keyframes bump { 50% { transform:scale(1.7); color:#4f46e5; } }
+  #dock { position:fixed; left:10px; bottom:calc(150px + env(safe-area-inset-bottom,0px)); display:flex; flex-direction:column; gap:8px; z-index:50; }
+  #dock button { width:46px; height:46px; border:0; font-size:20px; background:#fff; box-shadow:0 6px 18px rgba(0,0,0,.25); }
+
+  #toTop { display:none !important; }
+  #toolPanel { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:8px 0; animation:pop .25s ease; }
+  #toolPanel[hidden] { display:none; }
+  #toolPanel button, #catChips button { border:1px solid #cfe3dd; background:#fff; color:#0f3d33; padding:10px 14px; font-weight:600; }
+  #catChips[hidden] { display:none; }
+  #catChips { position:sticky; top:52px; z-index:20; display:flex; gap:8px; overflow-x:auto; padding:8px 0; }
+  #catChips button { flex:none; }
+  .cat-header { cursor:pointer; }
+  #catalog .cat-header::after { content:"▾"; margin-left:8px; }
+  .cat-block.folded > :not(.cat-header) { display:none !important; }
+  #catalog .cat-block.folded .cat-header::after { content:"▸"; }
+  .cat-block { scroll-margin-top:110px; }
+  html.big .product-row { zoom:1.15; }
+
+  #splash { background:#030712 !important; display:flex; align-items:center; justify-content:center; }
+  #splash canvas { position:absolute; inset:0; }
+  .kh { position:relative; text-align:center; color:#e5e7eb; font-family:system-ui,sans-serif; animation:pop .6s ease; }
+  .kh-ring { width:132px; height:132px; margin:0 auto 22px; border-radius:50%; display:grid; place-items:center; position:relative; }
+  .kh-ring::before { content:""; position:absolute; inset:0; border-radius:50%; background:conic-gradient(#22d3ee,#818cf8,#34d399,transparent 80%,#22d3ee); -webkit-mask:radial-gradient(closest-side,transparent 90%,#000 92%); mask:radial-gradient(closest-side,transparent 90%,#000 92%); animation:spin 1.4s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .kh-ring b { font:800 42px monospace; color:#67e8f9; text-shadow:0 0 18px #22d3ee; }
+  .kh-app { font:700 18px monospace; color:#34d399; letter-spacing:6px; }
+  .kh-by { margin-top:26px; font:12px monospace; letter-spacing:5px; color:#94a3b8; }
+  .kh-name { font-size:clamp(30px,9vw,52px); font-weight:800; margin:6px 0 20px; background:linear-gradient(90deg,#22d3ee,#a78bfa,#34d399,#22d3ee); background-size:300% 100%; -webkit-background-clip:text; background-clip:text; color:transparent; animation:shine 2s linear infinite; }
+  .kh-bar { width:220px; height:4px; margin:0 auto 14px; background:#1f2937; border-radius:9px; overflow:hidden; }
+  .kh-bar i { display:block; height:100%; background:#22d3ee; animation:load 3.1s ease forwards; }
+  @keyframes load { from { width:0; } to { width:100%; } }
+
+  /* true dark mode */
+  html.dark body .pinned.pinned.pinned.pinned { background-color:#0b0f14 !important; }
+  html.dark, html.dark body { background:#000 !important; color-scheme:dark; }
+  html.dark body :where(*:not(#splash, #splash *, canvas)) { background-color:transparent !important; background-image:none !important; color:#e5e7eb !important; border-color:#263041 !important; box-shadow:none !important; }
+  html.dark body :is(header, .toolbar, .controls, .search-bar, .filter-bar, #waBar, .cat-block, .modal-backdrop > *, thead th, #miniTip) { background-color:#0b0f14 !important; }
+  html.dark body .modal-backdrop { background-color:rgba(0,0,0,.92) !important; }
+  html.dark body :is(button, input, select, textarea) { background-color:#151b26 !important; }
+  html.dark body :is(button.active, .qty-btn:last-child) { background-color:#0f766e !important; color:#fff !important; }
+
+  .hero-actions { display:grid !important; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; width:100%; max-width:520px; }
+  .hero-actions .lang-seg { grid-column:1/-1; justify-self:start; }
+  .hero-actions > button { order:2; min-height:62px; padding:8px 4px !important; border-radius:16px !important; border:1px solid rgba(15,118,110,.35) !important; background:linear-gradient(160deg,#ffffff,#e6f4f1) !important; color:#0f3d33 !important; font-weight:700; font-size:12.5px; white-space:normal; animation:pop .4s ease backwards; }
+  .hero-actions > button:nth-of-type(2n) { animation-delay:.08s; } .hero-actions > button:nth-of-type(3n) { animation-delay:.16s; }
+  .hero-actions > #shopkeeperPortalBtn { order:1; grid-column:1/-1; min-height:48px; background:linear-gradient(110deg,#0f766e,#115e59) !important; color:#fff !important; font-size:15px; }
+  .hero-actions > #menuBtn { order:3; }
+  #changeBox { grid-column:1/-1; display:flex; flex-wrap:wrap; gap:8px; align-items:center; font-weight:600; }
+  #cashIn { width:110px; padding:8px; border-radius:12px; border:1px solid #cfe3dd; }
+  #skOnlyBtn { margin-top:4px; padding:7px 14px; border:1px solid #0f766e; background:#fff; color:#0f766e; font-weight:700; }
+  #skOnlyBtn[aria-pressed="true"] { background:#0f766e; color:#fff; }
+  .sk-modal-card [data-sk-plus], .sk-modal-card [data-sk-minus] { min-width:36px; min-height:36px; }
+  .sk-modal-card { padding-top:52px !important; }
+  #skCatalogSections td:nth-child(2) { position:sticky; left:0; z-index:1; background:#fff; max-width:110px; white-space:normal; }
+  .hero-actions > #shopkeeperPortalBtn { --c:#f59e0b; } #shopkeeperPortalBtn::before { content:"🏪"; }
+  .hero-actions > #manageCatalogBtn { --c:#38bdf8; } #manageCatalogBtn::before { content:"✏️"; }
+  .hero-actions > #ownerBillsBtn { --c:#a78bfa; } #ownerBillsBtn::before { content:"🧾"; }
+  .hero-actions > #endDayBtn { --c:#34d399; } #endDayBtn::before { content:"📒"; }
+  .hero-actions > #manageStockBtn { --c:#fb923c; } #manageStockBtn::before { content:"📦"; }
+  .hero-actions > #printPdfBtn { --c:#f472b6; } #printPdfBtn::before { content:"🖨️"; }
+  .hero-actions > #menuBtn { --c:#94a3b8; } #menuBtn::before { content:"⚙️"; }
+  .hero-actions > button[id] { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; min-height:92px; border-radius:22px !important; border:1px solid rgba(255,255,255,.18) !important; border-bottom:4px solid var(--c) !important; background:rgba(255,255,255,.10) !important; color:#fff !important; box-shadow:0 8px 18px rgba(0,0,0,.25) !important; }
+  .hero-actions > button[id]::before { width:46px; height:46px; border-radius:15px; display:grid; place-items:center; font-size:23px; background:var(--c); box-shadow:0 4px 12px rgba(0,0,0,.3); }
+  .hero-actions > button[id]:not(#menuBtn)::after { content:"🔒"; position:absolute; top:7px; right:8px; font-size:10px; opacity:.8; }
+  .hero-actions > button[id]:active { transform:translateY(3px) scale(.96); border-bottom-width:1px !important; }
+  .hero-actions > #shopkeeperPortalBtn[id] { flex-direction:row; min-height:68px; gap:14px; font-size:17px; background:linear-gradient(110deg,#b45309,#0f766e) !important; }
+  #toolPanel button, .modal-btns button, #waBar button { border-radius:14px !important; border-bottom:3px solid rgba(0,0,0,.28) !important; font-weight:700; }
+  #toolPanel button:active, .modal-btns button:active, #waBar button:active { transform:translateY(2px); border-bottom-width:1px !important; }
+
+  .hero-actions { grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:10px !important; }
+  .hero-actions > button[id][id] { flex-direction:row !important; justify-content:flex-start !important; min-height:62px !important; gap:8px !important; padding:8px 10px 8px 16px !important; border-radius:22px !important; border:1px solid #d9dcef !important; border-bottom:3px solid #c9cce6 !important; background:#f7f8fe !important; color:#111a3a !important; box-shadow:inset 9px 0 0 -1px var(--c),0 8px 16px rgba(30,40,90,.22) !important; text-align:left; font-size:13px; }
+  .hero-actions > button[id][id]::before { flex:none; width:38px !important; height:38px !important; border-radius:12px !important; background:color-mix(in srgb,var(--c) 28%,white) !important; box-shadow:none !important; font-size:20px !important; }
+  .hero-actions > button[id][id]::after { content:"›" !important; position:static !important; margin-left:auto; font-size:22px !important; opacity:.7; }
+  .hero-actions > button[id][id]:not(#menuBtn)::after { content:"🔒" !important; font-size:11px !important; }
+  .hero-actions > button[id][id]#shopkeeperPortalBtn { grid-column:1/-1; background:linear-gradient(115deg,#0b1230 70%,#27366f) !important; color:#fff !important; border-color:#34427f !important; font-size:17px; }
+  #toolPanel button, .modal-btns button, #waBar button { border-radius:999px !important; box-shadow:0 6px 12px rgba(30,40,90,.2) !important; }
+  .modal-btns .m-ok { background:linear-gradient(115deg,#064e3b 70%,#1b8a66) !important; color:#fff !important; }
+  .modal-btns .m-cancel { background:#f7f8fe !important; color:#111a3a !important; box-shadow:inset 8px 0 0 -1px #a78bfa,0 6px 12px rgba(30,40,90,.2) !important; }
+  html.dark body .hero-actions > button[id][id]:not(#shopkeeperPortalBtn) { background:#151b26 !important; color:#eef0ff !important; border-color:#2a3346 !important; }
+  html.dark body .modal-btns .m-cancel { background:#151b26 !important; color:#eef0ff !important; }
 </style>
 </head>
 <body>
   <button id="homeBtn" class="home-btn hidden i18n" type="button" data-en="🏠 Home" data-ur="🏠 ہوم" data-ks="🏠 ہوم">🏠 Home</button>
   <div id="adminToast" class="admin-toast" role="status" aria-live="polite"></div>
-  <div id="splash" aria-hidden="true">
-    <canvas id="techCanvas"></canvas>
-    <div class="orbit-ring"></div>
-    <div class="scan-sweep"></div>
-    <div class="hud-corner hud-tl"></div><div class="hud-corner hud-tr"></div>
-    <div class="hud-corner hud-bl"></div><div class="hud-corner hud-br"></div>
-    <div class="splash-stage">
-      <div class="tech-icons-row" style="margin-bottom: 4px;">
-        <div class="bot-wrap">
-          <svg width="62" height="62" viewBox="0 0 80 80" fill="none"><line x1="40" y1="6" x2="40" y2="19" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/><circle cx="40" cy="6" r="4.5" fill="#34d399"/><rect x="15" y="19" width="50" height="37" rx="11" fill="#0f172a" stroke="#38bdf8" stroke-width="3"/><rect x="22" y="26" width="36" height="21" rx="6" fill="#020617" stroke="#34d399" stroke-width="1.6"/><circle class="bot-eye" cx="32" cy="36.5" r="4.2" fill="#38bdf8"/><circle class="bot-eye" cx="48" cy="36.5" r="4.2" fill="#38bdf8"/><rect x="31" y="50" width="18" height="2.6" rx="1.3" fill="#34d399"/><rect x="7" y="31" width="6" height="14" rx="3" fill="#38bdf8"/><rect x="67" y="31" width="6" height="14" rx="3" fill="#38bdf8"/><path d="M26 62H54C56.2 62 58 63.8 58 66V71H22V66C22 63.8 23.8 62 26 62Z" fill="#0f172a" stroke="#34d399" stroke-width="2.5"/></svg>
-        </div>
-        <div class="chip-wrap">
-          <svg width="40" height="40" viewBox="0 0 64 64" fill="none"><rect x="18" y="18" width="28" height="28" rx="6" fill="#0f172a" stroke="#a78bfa" stroke-width="3"/><rect x="26" y="26" width="12" height="12" rx="2.5" fill="#38bdf8"/><path d="M24 8V18M32 8V18M40 8V18M24 46V56M32 46V56M40 46V56M8 24H18M8 32H18M8 40H18M46 24H56M46 32H56M46 40H56" stroke="#34d399" stroke-width="2.5" stroke-linecap="round"/></svg>
-        </div>
-        <div class="pc-wrap">
-          <svg width="62" height="62" viewBox="0 0 80 80" fill="none"><rect x="12" y="17" width="56" height="39" rx="6" fill="#0f172a" stroke="#34d399" stroke-width="3"/><rect x="18" y="23" width="44" height="27" rx="2.5" fill="#020617"/><path d="M26 31.5L21 36.5L26 41.5" stroke="#38bdf8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M54 31.5L59 36.5L54 41.5" stroke="#38bdf8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><line x1="43" y1="29" x2="37" y2="44" stroke="#a78bfa" stroke-width="2.6" stroke-linecap="round"/><path d="M6 59H74L69 66H11L6 59Z" fill="#0f172a" stroke="#38bdf8" stroke-width="2.5" stroke-linejoin="round"/></svg>
-        </div>
-      </div>
+  <div id="splash" aria-hidden="true"><canvas id="techCanvas"></canvas>
+  <div class="kh"><div class="kh-ring"><b>KH</b></div><div class="kh-app">triplea</div><div class="kh-by">DEVELOPED BY</div><div class="kh-name">Kirman Hilal</div><div class="kh-bar"><i></i></div><small>Tap to enter</small></div>
+</div>
 
-      <div class="splash-brand-wrap">
-        <div class="splash-dev-tiny">developed by</div>
-        <h2 class="splash-title cyber-circle-inline">KIRMAN HILAL</h2>
-      </div>
-
-      <div class="splash-progress"><span></span></div>
-    </div>
-  </div>
 
   <!-- Password Modal -->
   <div id="pwdModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
@@ -1000,7 +1070,7 @@
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
         <div>
           <h3 style="margin:0;">triplea — Shopkeeper Wholesale Catalog</h3>
-          <p style="margin:2px 0 0; font-size:12px;">Wholesale rates replace retail prices for shopkeeper billing.</p>
+          <button type="button" id="skOnlyBtn" aria-pressed="false">🛒 Show selected only</button>
         </div>
         <div class="sk-banner" style="margin:0;">
           <span>SK Bill: <strong id="skSummaryBadge">0 items • ₹0</strong></span>
@@ -1085,12 +1155,13 @@
             <button class="lang-btn" type="button" data-lang="ur">اردو</button>
             <button class="lang-btn" type="button" data-lang="ks">کٲشُر</button>
           </div>
-          <button id="shopkeeperPortalBtn" class="shopkeeper-btn i18n" type="button" data-en="🔒 Shopkeeper" data-ur="🔒 دکاندار" data-ks="🔒 دُکاندار">🔒 Shopkeeper</button>
-          <button id="manageCatalogBtn" class="owner-btn i18n" type="button" data-en="🔒 Add / Edit Item" data-ur="🔒 آئٹم شامل/ترمیم" data-ks="🔒 سامان جمع/تبدیل">🔒 Add / Edit Item</button>
-          <button id="ownerBillsBtn" class="bills-btn i18n" type="button" data-en="🔒 Saved Bills" data-ur="🔒 محفوظ بل" data-ks="🔒 محفوظ بل">🔒 Saved Bills</button>
-          <button id="endDayBtn" class="daybook-btn i18n" type="button" data-en="📒 Day Book" data-ur="📒 ڈے بک" data-ks="📒 ڈے بک">📒 Day Book</button>
-          <button id="manageStockBtn" class="admin-btn i18n" type="button" data-en="🔒 Add Stock" data-ur="🔒 اسٹاک شامل کریں" data-ks="🔒 اسٹاک جمع کرِو">🔒 Add Stock</button>
-          <button id="printPdfBtn" class="print-btn i18n" type="button" data-en="🔒 Print / PDF" data-ur="🔒 پرنٹ / پی ڈی ایف" data-ks="🔒 پرنٹ / پی ڈی ایف">🔒 Print / PDF</button>
+          <button id="shopkeeperPortalBtn" class="shopkeeper-btn i18n" type="button" data-en="Shopkeeper" data-ur="دکاندار" data-ks="دُکاندار">Shopkeeper</button>
+          <button id="manageCatalogBtn" class="owner-btn i18n" type="button" data-en="Add / Edit Item" data-ur="آئٹم شامل/ترمیم" data-ks="سامان جمع/تبدیل">Add / Edit Item</button>
+          <button id="ownerBillsBtn" class="bills-btn i18n" type="button" data-en="Saved Bills" data-ur="محفوظ بل" data-ks="محفوظ بل">Saved Bills</button>
+          <button id="menuBtn" type="button" class="daybook-btn" aria-expanded="false">Tools</button>
+<button id="endDayBtn" class="daybook-btn i18n" type="button" data-en="Day Book" data-ur="ڈے بک" data-ks="ڈے بک">Day Book</button>
+          <button id="manageStockBtn" class="admin-btn i18n" type="button" data-en="Add Stock" data-ur="اسٹاک شامل کریں" data-ks="اسٹاک جمع کرِو">Add Stock</button>
+          <button id="printPdfBtn" class="print-btn i18n" type="button" data-en="Print / PDF" data-ur="پرنٹ / پی ڈی ایف" data-ks="پرنٹ / پی ڈی ایف">Print / PDF</button>
         </div>
       </div>
     </div>
@@ -1136,7 +1207,9 @@
 
     <div id="catalog">
       
-    <section class="cat-block" data-cat="Detergents & Laundry Care">
+    <div id="toolPanel" hidden><button type="button" id="darkBtn">🌙 Dark mode</button><button type="button" id="micBtn">🎤 Voice search</button><button type="button" id="shareBtn">📤 Share shop</button><button type="button" id="bigBtn">🔠 Bigger text</button><button type="button" id="foldBtn">📂 Fold / open all</button><label id="changeBox">💵 Cash received <input id="cashIn" type="number" inputmode="decimal" min="0" placeholder="₹"><b id="cashOut"></b></label></div>
+<div id="catChips" hidden></div>
+<section class="cat-block" data-cat="Detergents & Laundry Care">
       <div class="cat-header">
         <span class="cat-title"><span class="cat-num">01</span> <span class="i18n" data-en="Detergents & Laundry Care" data-ur="ڈیٹرجنٹ اور کپڑوں کی دیکھ بھال" data-ks="ڈیٹرجنٹ تہٕ پلوَ ہنز دیکھ بھال">Detergents & Laundry Care</span></span>
         <span class="cat-count i18n" data-en="10 Items" data-ur="10 اشیاء" data-ks="10 چیٖز">10 Items</span>
@@ -1801,7 +1874,7 @@ window.__dismissKirmanSplash = function() {
   splash.classList.add("hide");
   setTimeout(() => { if (splash && splash.parentNode) splash.remove(); }, 350);
 };
-setTimeout(() => window.__dismissKirmanSplash(), 2200);
+setTimeout(() => window.__dismissKirmanSplash(), 3600);
 try {
 
 // ================= CONFIGURATION =================
@@ -1857,9 +1930,8 @@ const SHOPKEEPER_PASSWORD = "SHOP@121";
       if (splash && splash.parentNode) splash.remove();
     }, 200);
   };
-  setTimeout(dismissSplash, 900);
-  window.addEventListener("load", () => setTimeout(dismissSplash, 900));
-  setTimeout(dismissSplash, 1800);
+  setTimeout(dismissSplash, 3200);
+  document.getElementById("splash").addEventListener("click", dismissSplash);
 })();
 
 let lang = "en";
@@ -1936,7 +2008,7 @@ function openPwdModal(action = "pdf") {
       btn: "Unlock Saved Bills"
     },
     daybook: {
-      title: "End Day Daybook Lock",
+      title: "Day Book Lock",
       desc: "Enter owner password to view today's sold items, quantities, and total amount.",
       btn: "Unlock Daybook"
     },
@@ -2815,6 +2887,7 @@ function formatRowHtml(item) {
 }
 
 function bindQtyButtonsForRow(tr) {
+  tr.querySelectorAll(".qty-val").forEach(el => { el.textContent = cart[tr.dataset.id] || 0; });
   tr.querySelectorAll(".qty-btn").forEach(btn => {
     btn.addEventListener("click", () => {
       const id = btn.dataset.id;
@@ -3414,71 +3487,88 @@ function saveLedgerStore(store) {
   try { localStorage.setItem(LEDGER_STORAGE_KEY, JSON.stringify(store)); } catch (e) {}
 }
 
+let dbView = "day", dbPeriodKey = "";
+function dbKey() { return dbView === "day" ? activeLedgerDateKey : dbPeriodKey; }
+
+function billDayKey(b) {
+  const acc = String(b.acceptedAt || "").match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if (acc) return `${acc[3]}-${acc[2].padStart(2, "0")}-${acc[1].padStart(2, "0")}`;
+  const m = String(b.date || "").match(/(\d{1,2})\s+([A-Za-z]{3})[A-Za-z]*\.?\s+(\d{4})/);
+  const n = m ? "janfebmaraprmayjunjulaugsepoctnovdec".indexOf(m[2].toLowerCase()) / 3 + 1 : 0;
+  return n ? `${m[3]}-${String(n).padStart(2, "0")}-${m[1].padStart(2, "0")}` : getTodayIsoKey();
+}
+
 function syncBillsIntoLedgerStore() {
   const store = loadLedgerStore();
-  const retailLog = loadBillsLog();
-  const skLog = typeof loadShopkeeperBillsLog === "function" ? loadShopkeeperBillsLog() : [];
-  const acceptedLog = typeof loadAcceptedBills === "function" ? loadAcceptedBills() : [];
-  const mapByBill = new Map();
-  [...retailLog, ...skLog, ...acceptedLog].forEach(b => {
-    if (b && b.billNo && !mapByBill.has(b.billNo)) mapByBill.set(b.billNo, b);
+  const all = new Map();
+  const add = b => { if (b && b.billNo && !all.has(b.billNo)) { const c = { ...b }; delete c.imgDataUrl; all.set(b.billNo, c); } };
+  [loadAcceptedBills(), loadBillsLog(), loadShopkeeperBillsLog()].forEach(l => l.forEach(add));
+  Object.values(store).forEach(d => (d.bills || []).forEach(add));
+  let gone = [];
+  try { gone = JSON.parse(localStorage.getItem(LEDGER_STORAGE_KEY + "_cleared") || "[]"); } catch (e) {}
+  Object.values(store).forEach(d => { d.bills = []; });
+  all.forEach(b => {
+    if (gone.includes(b.billNo)) return;
+    const k = billDayKey(b);
+    if (!store[k]) store[k] = { bills: [], manualEntries: [] };
+    store[k].bills.push(b);
   });
-  const todayKey = getTodayIsoKey();
-  if (!store[todayKey]) store[todayKey] = { bills: [], manualEntries: [] };
-  store[todayKey].bills = Array.from(mapByBill.values());
   saveLedgerStore(store);
   return store;
 }
 
-function computeDaybookData(dateKey = activeLedgerDateKey) {
+function computeDaybookData(key = dbKey()) {
   const store = syncBillsIntoLedgerStore();
-  const dayRec = store[dateKey] || { bills: [], manualEntries: [] };
-  const bills = Array.isArray(dayRec.bills) ? dayRec.bills : [];
-  const manualEntries = Array.isArray(dayRec.manualEntries) ? dayRec.manualEntries : [];
-
-  let totalBills = bills.length;
-  let totalQty = 0;
-  let grandTotal = 0;
-  const byPay = {};
+  const out = { dateKey: key, dateStr: key, totalBills: 0, manualCount: 0, totalQty: 0, grandTotal: 0, byPay: {}, breakdown: {} };
   const byItem = {};
-
-  bills.forEach(b => {
-    totalQty += Number(b.totalQty || 0);
-    grandTotal += Number(b.totalSp || 0);
-    const pm = b.paymentMode || "Cash";
-    byPay[pm] = (byPay[pm] || 0) + Number(b.totalSp || 0);
-    (b.rows || []).forEach(r => {
-      const key = `${r.name} (${r.size})`;
-      if (!byItem[key]) byItem[key] = { name: key, qty: 0, amount: 0 };
-      byItem[key].qty += Number(r.qty || 1);
-      if (r.lineTotal !== null && r.lineTotal !== undefined) byItem[key].amount += Number(r.lineTotal);
+  const addItem = (name, qty, amt) => {
+    if (!byItem[name]) byItem[name] = { name, qty: 0, amount: 0 };
+    byItem[name].qty += qty; byItem[name].amount += amt;
+  };
+  Object.keys(store).filter(d => key && d.startsWith(key)).sort().forEach(d => {
+    const part = d.slice(0, key.length === 4 ? 7 : 10);
+    const addTotal = (qty, amt, pm) => {
+      out.totalQty += qty; out.grandTotal += amt;
+      out.byPay[pm || "Cash"] = (out.byPay[pm || "Cash"] || 0) + amt;
+      if (!out.breakdown[part]) out.breakdown[part] = { qty: 0, amount: 0 };
+      out.breakdown[part].qty += qty; out.breakdown[part].amount += amt;
+    };
+    (store[d].bills || []).forEach(b => {
+      out.totalBills++;
+      addTotal(Number(b.totalQty || 0), Number(b.totalSp || 0), b.paymentMode);
+      (b.rows || []).forEach(r => addItem(`${r.name} (${r.size})`, Number(r.qty || 1), Number(r.lineTotal || 0)));
+    });
+    (store[d].manualEntries || []).forEach(m => {
+      out.manualCount++;
+      addTotal(Number(m.qty || 1), Number(m.amount || 0), m.paymentMode);
+      addItem(`${m.name} (Manual)`, Number(m.qty || 1), Number(m.amount || 0));
     });
   });
-
-  manualEntries.forEach(m => {
-    const qty = Number(m.qty || 1);
-    const amt = Number(m.amount || 0);
-    totalQty += qty;
-    grandTotal += amt;
-    const pm = m.paymentMode || "Cash";
-    byPay[pm] = (byPay[pm] || 0) + amt;
-    const key = `${m.name} (Manual)`;
-    if (!byItem[key]) byItem[key] = { name: key, qty: 0, amount: 0 };
-    byItem[key].qty += qty;
-    byItem[key].amount += amt;
-  });
-
-  return {
-    dateKey,
-    dateStr: dateKey,
-    totalBills,
-    manualCount: manualEntries.length,
-    totalQty,
-    grandTotal,
-    byPay,
-    itemsList: Object.values(byItem)
-  };
+  out.itemsList = Object.values(byItem).sort((a, b) => b.qty - a.qty);
+  return out;
 }
+
+function renderDbViews() {
+  const sel = document.getElementById("dbPeriod");
+  document.querySelectorAll("#dbViews button").forEach(b => b.classList.toggle("active", b.dataset.v === dbView));
+  if (dbView !== "day") {
+    const len = dbView === "month" ? 7 : 4;
+    const keys = [...new Set([...Object.keys(syncBillsIntoLedgerStore()), getTodayIsoKey()].map(d => d.slice(0, len)))].sort().reverse();
+    if (!keys.includes(dbPeriodKey)) dbPeriodKey = keys[0];
+    sel.innerHTML = keys.map(k => `<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`).join("");
+    sel.value = dbPeriodKey;
+  }
+  sel.style.display = dbView === "day" ? "none" : "block";
+  ["dbManualItem", "daybookResetBtn"].forEach(id => {
+    const el = document.getElementById(id);
+    const box = id === "dbManualItem" ? el.parentElement.parentElement : el;
+    box.style.display = dbView === "day" ? "" : "none";
+  });
+}
+document.getElementById("dbViews").addEventListener("click", e => {
+  if (e.target.dataset.v) { dbView = e.target.dataset.v; openDaybookModal(); }
+});
+document.getElementById("dbPeriod").addEventListener("change", e => { dbPeriodKey = e.target.value; openDaybookModal(); });
 
 function refreshSavedDatesDropdown(selectedKey) {
   const store = syncBillsIntoLedgerStore();
@@ -3513,10 +3603,11 @@ function setLedgerMode(modeName) {
 function openDaybookModal() {
   if (ledgerMode === "current") activeLedgerDateKey = getTodayIsoKey();
   refreshSavedDatesDropdown(activeLedgerDateKey);
-  const db = computeDaybookData(activeLedgerDateKey);
+  renderDbViews();
+  const db = computeDaybookData();
   const nowTime = new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
   document.getElementById("daybookDateLbl").textContent =
-    activeLedgerDateKey === getTodayIsoKey()
+    dbView !== "day" ? `${dbView === "month" ? "Monthly" : "Yearly"} total: ${db.dateKey}` : activeLedgerDateKey === getTodayIsoKey()
       ? `Current Day Ledger: ${db.dateKey} • ${nowTime}`
       : `Manual Ledger Date: ${db.dateKey}`;
   document.getElementById("dkBills").textContent = db.totalBills + (db.manualCount ? ` (+${db.manualCount}M)` : "");
@@ -3538,11 +3629,15 @@ function openDaybookModal() {
       </tr>
     `).join("");
   }
+  if (dbView !== "day") {
+    tbody.innerHTML += `<tr><th colspan="3">${dbView === "month" ? "Day" : "Month"}-wise totals</th></tr>` +
+      Object.entries(db.breakdown).map(([k, v]) => `<tr><td>${escapeHtml(k)}</td><td style="text-align:center;">${v.qty}</td><td style="text-align:right;">₹${v.amount.toFixed(2)}</td></tr>`).join("");
+  }
   daybookModal.classList.remove("hidden");
 }
 
 function downloadDaybookPhoto() {
-  const db = computeDaybookData(activeLedgerDateKey);
+  const db = computeDaybookData();
   const width = 760;
   const rowH = 38;
   const height = 260 + Math.max(1, db.itemsList.length) * rowH + 80;
@@ -3643,6 +3738,11 @@ document.getElementById("dbAddEntryBtn").addEventListener("click", () => {
 document.getElementById("daybookDownloadBtn").addEventListener("click", downloadDaybookPhoto);
 document.getElementById("daybookResetBtn").addEventListener("click", () => {
   const store = loadLedgerStore();
+  try {
+    const k = LEDGER_STORAGE_KEY + "_cleared";
+    const nos = ((store[activeLedgerDateKey] || {}).bills || []).map(b => b.billNo);
+    localStorage.setItem(k, JSON.stringify([...JSON.parse(localStorage.getItem(k) || "[]"), ...nos]));
+  } catch (e) {}
   delete store[activeLedgerDateKey];
   saveLedgerStore(store);
   openDaybookModal();
@@ -4272,7 +4372,8 @@ function openShopkeeperModal() {
   }
   updateSkSummary();
   shopkeeperModal.classList.remove("hidden");
-  if (q) {
+  setTimeout(() => { window.__lastSkScrollQuery = q; }, 50);
+  if (q && q !== window.__lastSkScrollQuery) {
     requestAnimationFrame(() => {
       const targetRow = container.querySelector("tr.sk-match-row") || container.querySelector("tbody tr");
       if (targetRow) {
@@ -4551,7 +4652,9 @@ window.acceptBillRequest = function(billNo) {
   } else {
     saveBillToOwnerLog(entry, entry.imgDataUrl);
   }
-  showAdminToast(`Accepted #${billNo}`);
+  syncBillsIntoLedgerStore();
+  if (!daybookModal.classList.contains("hidden")) openDaybookModal();
+  showAdminToast(`✅ Accepted #${billNo} and added to Day Book`);
   openOwnerBillsModal();
 };
 
@@ -4745,6 +4848,19 @@ try {
 } catch (e) {}
 
 
+// Keep the screen where it is while choosing quantities
+document.addEventListener("click", e => {
+  const b = e.target.closest(".qty-btn,[data-sk-plus],[data-sk-minus]");
+  if (!b) return;
+  const boxes = [];
+  for (let n = b.parentElement; n; n = n.parentElement) if (n.scrollTop) boxes.push([n, n.scrollTop]);
+  const y = window.scrollY;
+  requestAnimationFrame(() => {
+    boxes.forEach(([n, t]) => { n.scrollTop = t; });
+    if (Math.abs(window.scrollY - y) > 1) window.scrollTo({ top: y, behavior: "instant" });
+  });
+}, true);
+
 // ================= SECURITY & HARDENING =================
 function escapeHtml(str) {
   return String(str ?? "")
@@ -4816,6 +4932,7 @@ window.addEventListener("pagehide", () => {
 });
 
 loadCatalogChanges();
+loadStockOverrides();
 updateStockBadges();
 applyFilters(false);
 
@@ -4823,6 +4940,290 @@ applyFilters(false);
   console.error("Catalog script error:", err);
   window.__dismissKirmanSplash();
 }
+</script>
+<div id="miniTip" role="status"></div><button id="toTop" type="button" aria-label="Back to top">↑</button>
+<script>
+(() => {
+  const tip = document.getElementById("miniTip"), top = document.getElementById("toTop"); let t;
+  document.addEventListener("click", e => {
+    const b = e.target.closest(".qty-btn");
+    if (!b) return;
+    tip.textContent = /[-−]/.test(b.textContent) ? "Quantity reduced" : "✓ Added to order";
+    tip.classList.add("show"); clearTimeout(t); t = setTimeout(() => tip.classList.remove("show"), 1100);
+  }, true);
+  window.addEventListener("scroll", () => { top.style.display = window.scrollY > 500 ? "block" : "none"; }, { passive: true });
+  top.onclick = () => window.scrollTo({ top: 0, behavior: "smooth" });
+  const file = document.getElementById("dbFile");
+  document.getElementById("dbBackup").onclick = () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify({ ...localStorage })], { type: "application/json" }));
+    a.download = "shop-backup-" + getTodayIsoKey() + ".json"; a.click();
+  };
+  document.getElementById("dbRestore").onclick = () => file.click();
+  file.onchange = async () => {
+    try {
+      const data = JSON.parse(await file.files[0].text());
+      if (!confirm("Replace saved data with this backup?")) return;
+      Object.entries(data).forEach(([k, v]) => localStorage.setItem(k, v));
+      location.reload();
+    } catch (e) { alert("Could not restore this file."); }
+  };
+})();
+</script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id), root = document.documentElement;
+  try { if (localStorage.getItem("ui_dark") === "1") root.classList.add("dark"); } catch (e) {}
+  $("darkBtn").onclick = () => { const on = root.classList.toggle("dark"); try { localStorage.setItem("ui_dark", on ? "1" : "0"); } catch (e) {} };
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition, box = document.querySelector('input[placeholder^="Search product, size, or expiry"]'), mic = $("micBtn");
+  mic.onclick = () => {
+    if (!SR) return alert("This browser has no voice search. Use Google Chrome.");
+    if (!window.isSecureContext || location.protocol === "file:") return alert("Voice search needs your live https website. It may not work from a downloaded file.");
+    const r = new SR(); r.lang = "en-IN";
+    const done = () => { mic.textContent = "🎤 Voice search"; };
+    r.onresult = e => { box.value = e.results[0][0].transcript.replace(/[.]$/, ""); box.dispatchEvent(new Event("input", { bubbles: true })); box.scrollIntoView({ block: "center" }); };
+    r.onerror = e => alert(e.error === "not-allowed" ? "Allow microphone access for this site, then try again." : "Voice search failed: " + e.error);
+    r.onend = done;
+    mic.textContent = "🔴 Listening…"; r.start();
+  };
+  $("shareBtn").onclick = async () => {
+    try {
+      if (navigator.share) await navigator.share({ title: document.title, url: location.href });
+      else { await navigator.clipboard.writeText(location.href); alert("Link copied"); }
+    } catch (e) {}
+  };
+  document.addEventListener("click", e => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (b.classList.contains("qty-btn")) {
+      const v = b.parentElement.querySelector(".qty-val");
+      if (v) { v.classList.remove("bump"); void v.offsetWidth; v.classList.add("bump"); }
+      return;
+    }
+    const d = document.createElement("span"), r = b.getBoundingClientRect(), n = Math.max(r.width, r.height);
+    d.className = "ripple";
+    d.style.cssText = `width:${n}px;height:${n}px;left:${e.clientX - r.left - n / 2}px;top:${e.clientY - r.top - n / 2}px`;
+    b.appendChild(d); setTimeout(() => d.remove(), 600);
+  });
+  if ("IntersectionObserver" in window) {
+    const io = new IntersectionObserver(list => list.forEach(x => { if (x.isIntersecting) { x.target.classList.add("reveal"); io.unobserve(x.target); } }));
+    document.querySelectorAll(".product-row").forEach(el => io.observe(el));
+  }
+})();
+</script>
+<script>
+(() => {
+  document.querySelectorAll("body *:not(#splash):not(button)").forEach(el => { if (/sticky|fixed/.test(getComputedStyle(el).position) && !el.matches(".modal-backdrop,#splash,#miniTip")) el.classList.add("pinned"); });
+  const blocks = [...document.querySelectorAll(".cat-block")], chips = document.getElementById("catChips"), panel = document.getElementById("toolPanel"), menu = document.getElementById("menuBtn");
+  const chip = (text, fn) => { const b = document.createElement("button"); b.type = "button"; b.textContent = text; b.onclick = fn; chips.appendChild(b); };
+  chip("⬆ Top", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+  blocks.forEach(x => {
+    chip(x.dataset.cat, () => { x.classList.remove("folded"); x.scrollIntoView({ behavior: "smooth" }); });
+    x.querySelector(".cat-header").addEventListener("click", () => x.classList.toggle("folded"));
+  });
+  menu.onclick = () => { panel.hidden = !panel.hidden; menu.setAttribute("aria-expanded", !panel.hidden); if (!panel.hidden) panel.scrollIntoView({ behavior: "smooth", block: "center" }); };
+  document.getElementById("bigBtn").onclick = () => document.documentElement.classList.toggle("big");
+  document.getElementById("foldBtn").onclick = () => { const f = !blocks.every(x => x.classList.contains("folded")); blocks.forEach(x => x.classList.toggle("folded", f)); };
+  document.querySelector(".search-input")?.addEventListener("input", () => blocks.forEach(x => x.classList.remove("folded")));
+  document.getElementById("clearBtn").addEventListener("click", e => {
+    if ([...document.querySelectorAll(".qty-val")].some(v => Number(v.textContent) > 0) && !confirm("Clear the whole order?")) { e.stopImmediatePropagation(); e.preventDefault(); }
+  }, true);
+})();
+</script>
+<script>
+(() => {
+  const btn = document.getElementById("skOnlyBtn"), list = document.getElementById("skCatalogSections");
+  const apply = () => {
+    const on = btn.getAttribute("aria-pressed") === "true";
+    list.querySelectorAll("tbody tr").forEach(tr => {
+      const plus = tr.querySelector("[data-sk-plus]");
+      const picked = plus ? parseFloat(plus.parentElement.textContent.replace(/[^0-9.]/g, "")) > 0 : /remove|edit|₹[1-9][^]*selected/i.test(tr.textContent);
+      tr.style.display = on && !picked ? "none" : "";
+    });
+    list.querySelectorAll(".cat-block, section").forEach(x => { x.style.display = on && ![...x.querySelectorAll("tbody tr")].some(r => r.style.display !== "none") ? "none" : ""; });
+  };
+  btn.onclick = () => { btn.setAttribute("aria-pressed", btn.getAttribute("aria-pressed") !== "true"); apply(); };
+  new MutationObserver(apply).observe(list, { childList: true, subtree: true, characterData: true });
+  const cash = document.getElementById("cashIn"), out = document.getElementById("cashOut");
+  const calc = () => {
+    const m = document.getElementById("waSummary").textContent.match(/₹\s*([\d,.]+)/), total = m ? Number(m[1].replace(/,/g, "")) : 0;
+    const d = Number(cash.value) - total;
+    out.textContent = cash.value === "" ? "" : d >= 0 ? `Return ₹${d.toFixed(2)}` : `Still due ₹${(-d).toFixed(2)}`;
+  };
+  cash.addEventListener("input", calc);
+  new MutationObserver(calc).observe(document.getElementById("waSummary"), { childList: true, subtree: true, characterData: true });
+})();
+</script>
+<div id="tc" hidden><div class="tc-box"></div></div>
+<button type="button" id="tcFab">👤 Account</button>
+<style>
+#tc{position:fixed;inset:0;z-index:9000;background:linear-gradient(160deg,#0b1230,#0f3d33);overflow:auto;padding:24px 16px;font-family:system-ui,sans-serif}
+#tc[hidden]{display:none}.tc-box{max-width:460px;margin:auto;color:#111a3a;display:flex;flex-direction:column;gap:12px}
+.tc-box h2,.tc-box>p{color:#fff;margin:4px 0}
+.tc-box button{border:0;border-radius:18px!important;padding:14px 16px;font-weight:700;background:#f7f8fe;color:#111a3a;text-align:left;box-shadow:inset 8px 0 0 #34d399,0 8px 18px #0005}
+.tc-box input,.tc-box select{padding:13px;border-radius:14px;border:1px solid #cbd5e1;font-size:16px;width:100%;box-sizing:border-box}
+.tc-card{background:#f7f8fe;border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:8px}
+#tcFab{position:fixed;top:8px;right:10px;z-index:900;border:0;border-radius:99px;padding:9px 14px;background:#0b1230;color:#fff;font-weight:700;box-shadow:0 6px 14px #0005}
+body:not(.is-admin) :is(#manageCatalogBtn,#ownerBillsBtn,#endDayBtn,#manageStockBtn,#printPdfBtn){display:none!important}
+body:not(.is-admin):not(.is-shop) #shopkeeperPortalBtn{display:none!important}
+</style>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+(() => {
+const ov = document.getElementById("tc"), box = ov.firstElementChild, fab = document.getElementById("tcFab");
+if (!window.firebase) { fab.onclick = () => alert("Online features need internet. Reload when connected."); return; }
+firebase.initializeApp({apiKey:"AIzaSyCFGyQiAH1SJAyHsLVAQ8EiJESBD43tst8",authDomain:"triple-a-00.firebaseapp.com",projectId:"triple-a-00",storageBucket:"triple-a-00.firebasestorage.app",messagingSenderId:"63767654102",appId:"1:63767654102:web:848392bcdffb6f2080e377"});
+const auth = firebase.auth(), db = firebase.firestore();
+let me = null, admin = false, stop = null, orders = [], seen = null, actx;
+const el = (tag, text, fn) => { const e = document.createElement(tag); if (text) e.textContent = text; if (fn) e.onclick = fn; box.appendChild(e); return e; };
+const field = (ph, type = "text") => { const i = el("input"); i.placeholder = ph; i.type = type; return i; };
+const screen = title => { box.textContent = ""; ov.hidden = false; el("h2", title); };
+const close = () => { ov.hidden = true; };
+const fail = e => alert("Not done: " + (e.code || e.message));
+const money = n => "₹" + Number(n || 0).toFixed(2);
+const mail = phone => phone.replace(/\D/g, "").slice(-10) + "@triplea.app";
+
+function gate() {
+  screen("Who’s visiting triplea?");
+  el("button", "🛍️ Customer — browse and order", () => { localStorage.setItem("tc_role", "customer"); close(); });
+  el("button", "🏪 Shopkeeper — wholesale login", () => login("shopkeeper"));
+  el("button", "🔐 Admin", adminLogin);
+}
+function adminLogin() {
+  screen("Admin login"); const a = field("Admin email", "email"), p = field("Password", "password");
+  el("button", "Log in", () => auth.signInWithEmailAndPassword(a.value.trim(), p.value).then(close, fail));
+  el("button", "‹ Back", gate);
+}
+function login(type) {
+  screen(type === "shopkeeper" ? "Shopkeeper account" : "My khata account");
+  const n = field("Name (new account only)"), ph = field("10-digit phone", "tel"), pin = field("6-digit PIN", "password");
+  const ok = () => /^\d{10}$/.test(ph.value) && pin.value.length >= 6 || (alert("Enter a 10-digit phone and a 6-digit PIN"), false);
+  el("button", "Log in", () => ok() && auth.signInWithEmailAndPassword(mail(ph.value), pin.value).then(close, fail));
+  el("button", "Create account", async () => {
+    if (!ok() || !n.value.trim()) return alert("Enter your name too");
+    try {
+      const c = await auth.createUserWithEmailAndPassword(mail(ph.value), pin.value);
+      await db.doc("users/" + c.user.uid).set({ name: n.value.trim().slice(0, 60), phone: ph.value, type, approved: false });
+      location.reload();
+    } catch (e) { fail(e); }
+  });
+  el("button", "‹ Back", gate);
+}
+async function khata(uid, name) {
+  screen(name);
+  try {
+    const q = await db.collection("users/" + uid + "/entries").orderBy("at", "desc").get();
+    let due = 0;
+    const rows = q.docs.map(d => { const x = d.data(); due += x.type === "purchase" ? x.amount : -x.amount; return x; });
+    el("h2", "Pending: " + money(due));
+    if (admin) {
+      const t = el("select"); [["purchase", "Purchase on credit"], ["payment", "Amount paid"], ["discount", "Extra discount"]].forEach(([v, l]) => t.add(new Option(l, v)));
+      const a = field("Amount ₹", "number"), note = field("Note (optional)");
+      el("button", "Save entry", e => {
+        if (!(Number(a.value) > 0)) return alert("Enter an amount");
+        e.target.disabled = true;
+        db.collection("users/" + uid + "/entries").add({ type: t.value, amount: Number(a.value), note: note.value, at: Date.now() }).then(() => khata(uid, name), fail);
+      });
+    }
+    rows.forEach(x => el("p", `${new Date(x.at).toLocaleDateString("en-IN")} · ${x.type} · ${money(x.amount)} ${x.note || ""}`));
+  } catch (e) { fail(e); }
+  if (admin) el("button", "‹ Customers", people); else el("button", "Close", close);
+}
+async function people() {
+  screen("Accounts and khata");
+  try {
+    (await db.collection("users").get()).forEach(d => {
+      const u = d.data();
+      el("button", `${u.name} · ${u.phone} · ${u.type}${u.approved ? "" : " · tap to APPROVE"}`, () => {
+        if (u.approved) return khata(d.id, u.name);
+        if (confirm(`Approve ${u.name} (${u.phone}) as ${u.type}?`)) d.ref.update({ approved: true }).then(people, fail);
+      });
+    });
+  } catch (e) { fail(e); }
+  el("button", "‹ Back", dash);
+}
+async function accept(o) {
+  const batch = db.batch();
+  batch.update(db.doc("orders/" + o.id), { status: "accepted" });
+  if (o.uid && confirm("Add to this customer’s khata as credit?")) batch.set(db.doc(`users/${o.uid}/entries/${o.id}`), { type: "purchase", amount: o.bill.totalSp, note: o.bill.billNo, at: Date.now() });
+  try {
+    await batch.commit();
+    const k = "triplea_accepted_bills_v1", list = JSON.parse(localStorage.getItem(k) || "[]");
+    list.unshift({ ...o.bill, acceptedAt: new Date().toLocaleString("en-IN") });
+    localStorage.setItem(k, JSON.stringify(list));
+    dash();
+  } catch (e) { fail(e); }
+}
+function dash() {
+  screen("Admin dashboard");
+  el("button", "📒 Accounts and khata", people);
+  el("button", "🔔 Turn on sound and notifications", () => { actx = new AudioContext(); window.Notification?.requestPermission(); beep(); });
+  el("button", "Close", close);
+  el("button", "Log out", () => auth.signOut().then(() => location.reload()));
+  el("h2", `New orders (${orders.length})`);
+  orders.forEach(o => {
+    const c = el("div"); c.className = "tc-card";
+    const p = document.createElement("div"); p.style.whiteSpace = "pre-line";
+    p.textContent = `${o.name} · ${money(o.bill.totalSp)}\n` + (o.bill.rows || []).map(r => `${r.qty} × ${r.name} ${r.size}`).join("\n");
+    const b = document.createElement("button"); b.textContent = "✅ Accept"; b.onclick = () => accept(o);
+    const x = document.createElement("button"); x.textContent = "✖ Reject"; x.onclick = () => confirm("Reject this order?") && db.doc("orders/" + o.id).update({ status: "rejected" }).then(dash, fail);
+    c.append(p, b, x);
+  });
+}
+function beep() {
+  if (!actx) return;
+  const o = actx.createOscillator(); o.frequency.value = 880; o.connect(actx.destination); o.start(); o.stop(actx.currentTime + .35);
+}
+function account() {
+  if (admin) return dash();
+  if (!me) return login("customer");
+  screen(me.name);
+  if (me.approved) el("button", "📒 My khata", () => khata(auth.currentUser.uid, me.name));
+  else el("p", "Your account is waiting for the shop’s approval.");
+  el("button", "Close", close);
+  el("button", "Log out", () => auth.signOut().then(() => { localStorage.removeItem("tc_role"); location.reload(); }));
+}
+fab.onclick = account;
+auth.onAuthStateChanged(async user => {
+  stop?.(); stop = null; me = null; admin = false;
+  try {
+    if (user) {
+      admin = (await db.doc("admins/" + user.uid).get()).exists;
+      if (!admin) me = (await db.doc("users/" + user.uid).get()).data() || null;
+    }
+  } catch (e) { console.warn(e); }
+  document.body.classList.toggle("is-admin", admin);
+  document.body.classList.toggle("is-shop", !!(me && me.approved && me.type === "shopkeeper"));
+  fab.textContent = admin ? "🔔 Dashboard" : me ? "👤 " + me.name : "👤 Account";
+  if (!user && !localStorage.getItem("tc_role")) gate();
+  if (admin) stop = db.collection("orders").where("status", "==", "new").onSnapshot(q => {
+    orders = q.docs.map(d => ({ id: d.id, ...d.data() }));
+    const fresh = seen && orders.find(o => !seen.has(o.id));
+    seen = new Set(orders.map(o => o.id));
+    fab.textContent = `🔔 Dashboard (${orders.length})`;
+    if (fresh) {
+      beep(); document.title = "🔔 New order";
+      if (window.Notification?.permission === "granted") try { new Notification("New order from " + fresh.name); } catch (e) {}
+      dash();
+    }
+  }, fail);
+});
+const nativeSet = Storage.prototype.setItem, PK = "triplea_pending_bill_requests_v1";
+Storage.prototype.setItem = function (k, v) {
+  let before = [];
+  if (k === PK) try { before = JSON.parse(this.getItem(k) || "[]").map(b => b.billNo); } catch (e) {}
+  nativeSet.call(this, k, v);
+  if (k !== PK) return;
+  JSON.parse(v).filter(b => !before.includes(b.billNo)).forEach(b => {
+    const bill = { billNo: b.billNo, date: b.date || "", totalQty: Number(b.totalQty || 0), totalSp: Number(b.totalSp || 0), paymentMode: b.paymentMode || "Cash",
+      rows: (b.rows || []).map(r => ({ name: r.name, size: r.size || "", qty: r.qty || 1, lineTotal: r.lineTotal || 0 })) };
+    db.collection("orders").add({ uid: auth.currentUser?.uid || null, name: me?.name || b.customerName || "Guest", bill, status: "new", at: Date.now() })
+      .then(() => alert("✅ Order sent to the shop"), () => alert("Order was NOT sent online. Please tell the shop directly."));
+  });
+};
+})();
 </script>
 </body>
 </html>
