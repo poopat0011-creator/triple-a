@@ -1994,7 +1994,7 @@ function runOwnerAction(a) {
   else { document.body.classList.remove("printing-bill"); setTimeout(() => window.print(), 120); }
 }
 function openPwdModal(action = "pdf") {
-  if (document.body.classList.contains("is-admin")) { runOwnerAction(action); return; }
+  if (action !== "shopkeeper" && document.body.classList.contains("is-admin")) { runOwnerAction(action); return; }
   if (action !== "shopkeeper") return;
   pwdAction = action;
   pwdInput.value = "";
@@ -5115,10 +5115,19 @@ async function openAdmin() {
   el("button", "Log out", () => auth.signOut().then(() => location.reload()));
   el("button", "Close", close);
 }
+let unlocked = false;
+const savedMail = () => auth.currentUser?.email && !auth.currentUser.email.endsWith("@triplea.app") ? auth.currentUser.email : localStorage.getItem("tc_admin_mail");
 function adminLogin() {
-  screen("Admin login"); const a = field("Admin email", "email"), p = field("Password", "password");
-  el("button", "Log in", () => auth.signInWithEmailAndPassword(a.value.trim(), p.value).then(openAdmin, fail));
+  screen("🔒 Admin lock");
+  const known = savedMail(), a = known ? null : field("Admin email (first time on this phone only)", "email"), p = field("Password", "password");
+  const go = () => {
+    const email = known || a.value.trim();
+    auth.signInWithEmailAndPassword(email, p.value).then(() => { localStorage.setItem("tc_admin_mail", email); unlocked = true; openAdmin(); }, () => alert("Wrong password, or no internet. Please try again."));
+  };
+  el("button", "🔓 Unlock", go);
+  p.onkeydown = e => { if (e.key === "Enter") go(); };
   el("button", "Close", close);
+  p.focus();
 }
 function login(type) {
   screen(type === "shopkeeper" ? "Shopkeeper account" : "My khata account");
@@ -5194,7 +5203,7 @@ function dash() {
   tiles([["✏️", "Add / edit items", use("manageCatalogBtn")], ["📦", "Add stock", use("manageStockBtn")], ["🖨️", "Print / PDF", use("printPdfBtn")], ["🔑", "Passwords", passwords]]);
   el("p", "Settings");
   tiles([["🔊", "Turn on alerts", () => { actx = new AudioContext(); window.Notification?.requestPermission(); beep(); }], ["🚪", "Log out", () => auth.signOut().then(() => location.reload())]]);
-  el("button", "Close", close);
+  el("button", "🔒 Lock and close", () => { unlocked = false; close(); });
 }
 function passwords() {
   screen("🔑 Change passwords");
@@ -5236,7 +5245,7 @@ function beep() {
   const o = actx.createOscillator(); o.frequency.value = 880; o.connect(actx.destination); o.start(); o.stop(actx.currentTime + .35);
 }
 function account() {
-  if (admin) return dash();
+  if (admin) return unlocked ? dash() : adminLogin();
   if (!me) return login("customer");
   screen(me.name);
   if (me.approved) el("button", "📒 My khata", () => khata(auth.currentUser.uid, me.name));
@@ -5259,7 +5268,7 @@ function watchOrders() {
   }, fail);
 }
 fab.onclick = account;
-document.getElementById("adminBtn").onclick = () => admin ? dash() : auth.currentUser ? openAdmin() : adminLogin();
+document.getElementById("adminBtn").onclick = () => unlocked && admin ? dash() : adminLogin();
 db.doc("settings/shop").onSnapshot(d => {
   const x = d.data() || {}, b = document.getElementById("shopStatus");
   shopOpen = x.open !== false; window.shopHash = x.shopHash;
