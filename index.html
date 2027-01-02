@@ -1158,7 +1158,9 @@
           <button id="shopkeeperPortalBtn" class="shopkeeper-btn i18n" type="button" data-en="Shopkeeper" data-ur="دکاندار" data-ks="دُکاندار">Shopkeeper</button>
           <button id="manageCatalogBtn" class="owner-btn i18n" type="button" data-en="Add / Edit Item" data-ur="آئٹم شامل/ترمیم" data-ks="سامان جمع/تبدیل">Add / Edit Item</button>
           <button id="ownerBillsBtn" class="bills-btn i18n" type="button" data-en="Saved Bills" data-ur="محفوظ بل" data-ks="محفوظ بل">Saved Bills</button>
-          <button id="menuBtn" type="button" class="daybook-btn" aria-expanded="false">Tools</button>
+          <button id="adminBtn" type="button">Admin</button>
+<div id="shopStatus" hidden></div>
+<button id="menuBtn" type="button" class="daybook-btn" aria-expanded="false">Tools</button>
 <button id="endDayBtn" class="daybook-btn i18n" type="button" data-en="Day Book" data-ur="ڈے بک" data-ks="ڈے بک">Day Book</button>
           <button id="manageStockBtn" class="admin-btn i18n" type="button" data-en="Add Stock" data-ur="اسٹاک شامل کریں" data-ks="اسٹاک جمع کرِو">Add Stock</button>
           <button id="printPdfBtn" class="print-btn i18n" type="button" data-en="Print / PDF" data-ur="پرنٹ / پی ڈی ایف" data-ks="پرنٹ / پی ڈی ایف">Print / PDF</button>
@@ -1883,8 +1885,7 @@ try {
 const WHATSAPP_NUMBER = "";
 
 // 2. Password required to download/print the catalog PDF
-const PDF_PASSWORD = "TRIPLE121###";
-const SHOPKEEPER_PASSWORD = "SHOP@121";
+const SHOP_DEFAULT_HASH = "e598131e6d0caffe82166c146893affbbb74aa9b45595d46c903155d054c9e48";
 // =================================================
 
 // 1.5-second interactive tech splash screen
@@ -1984,7 +1985,17 @@ function saveStockOverrides() {
   try { localStorage.setItem(STOCK_STORAGE_KEY, JSON.stringify(out)); } catch (e) {}
 }
 
+function runOwnerAction(a) {
+  if (a === "stock") openStockModal();
+  else if (a === "catalog") openCatalogAdminModal("add");
+  else if (a === "bills") openOwnerBillsModal();
+  else if (a === "daybook") openDaybookModal();
+  else if (a === "shopkeeper") openShopkeeperModal();
+  else { document.body.classList.remove("printing-bill"); setTimeout(() => window.print(), 120); }
+}
 function openPwdModal(action = "pdf") {
+  if (document.body.classList.contains("is-admin")) { runOwnerAction(action); return; }
+  if (action !== "shopkeeper") return;
   pwdAction = action;
   pwdInput.value = "";
   pwdErr.textContent = "";
@@ -2034,33 +2045,19 @@ function openPwdModal(action = "pdf") {
   setTimeout(() => pwdInput.focus(), 80);
 }
 function closePwdModal() { pwdModal.classList.add("hidden"); }
-function verifyPwd() {
+async function verifyPwd() {
   const lock = getPwdLockState();
   if (lock.locked) {
     pwdErr.textContent = `Too many attempts. Try again in ${lock.remainingSec}s.`;
     return;
   }
-  const expectedPwd = (pwdAction === "shopkeeper") ? SHOPKEEPER_PASSWORD : PDF_PASSWORD;
-  const entered = String(pwdInput.value || "");
-  const matched = entered.length === expectedPwd.length &&
-    entered.split("").every((ch, i) => ch === expectedPwd[i]);
+  const action = pwdAction;
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(pwdInput.value || "")));
+  const matched = action === "shopkeeper" && [...new Uint8Array(buf)].map(x => x.toString(16).padStart(2, "0")).join("") === (window.shopHash || SHOP_DEFAULT_HASH);
   if (matched) {
     clearPwdFailures();
     closePwdModal();
-    if (pwdAction === "stock") {
-      openStockModal();
-    } else if (pwdAction === "catalog") {
-      openCatalogAdminModal("add");
-    } else if (pwdAction === "bills") {
-      openOwnerBillsModal();
-    } else if (pwdAction === "daybook") {
-      openDaybookModal();
-    } else if (pwdAction === "shopkeeper") {
-      openShopkeeperModal();
-    } else {
-      document.body.classList.remove("printing-bill");
-      setTimeout(() => window.print(), 120);
-    }
+    runOwnerAction(action);
   } else {
     recordPwdFailure();
     const afterLock = getPwdLockState();
@@ -3995,7 +3992,7 @@ if (exitModal) {
 }
 
 
-// ================= SHOPKEEPER WHOLESALE (SHOP@121) =================
+// ================= SHOPKEEPER WHOLESALE =================
 const SK_RATES_KEY = "triplea_shopkeeper_rates_v1";
 const SK_BILLS_LOG_KEY = "triplea_shopkeeper_bills_log_v1";
 const fSkDisc = document.getElementById("fSkDisc");
@@ -5055,6 +5052,7 @@ applyFilters(false);
 })();
 </script>
 <div id="tc" hidden><div class="tc-box"></div></div>
+<button type="button" id="toolFab" aria-label="Tools" onclick="document.getElementById('menuBtn').click()">⚙️</button>
 <button type="button" id="tcFab">👤 Account</button>
 <style>
 #tc{position:fixed;inset:0;z-index:9000;background:linear-gradient(160deg,#0b1230,#0f3d33);overflow:auto;padding:24px 16px;font-family:system-ui,sans-serif}
@@ -5063,9 +5061,16 @@ applyFilters(false);
 .tc-box button{border:0;border-radius:18px!important;padding:14px 16px;font-weight:700;background:#f7f8fe;color:#111a3a;text-align:left;box-shadow:inset 8px 0 0 #34d399,0 8px 18px #0005}
 .tc-box input,.tc-box select{padding:13px;border-radius:14px;border:1px solid #cbd5e1;font-size:16px;width:100%;box-sizing:border-box}
 .tc-card{background:#f7f8fe;border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:8px}
-#tcFab{position:fixed;top:8px;right:10px;z-index:900;border:0;border-radius:99px;padding:9px 14px;background:#0b1230;color:#fff;font-weight:700;box-shadow:0 6px 14px #0005}
-body:not(.is-admin) :is(#manageCatalogBtn,#ownerBillsBtn,#endDayBtn,#manageStockBtn,#printPdfBtn){display:none!important}
-body:not(.is-admin):not(.is-shop) #shopkeeperPortalBtn{display:none!important}
+#tcFab{position:fixed!important;top:8px;right:10px;z-index:900;border:0;border-radius:99px;padding:9px 14px;background:#0b1230;color:#fff;font-weight:700;box-shadow:0 6px 14px #0005}
+.hero-actions :is(#manageCatalogBtn,#ownerBillsBtn,#endDayBtn,#manageStockBtn,#printPdfBtn,#menuBtn){display:none!important}
+.hero-actions>#adminBtn[id]{--c:#818cf8;order:2}#adminBtn::before{content:"🛡️"}.hero-actions>#shopkeeperPortalBtn[id],.hero-actions>#adminBtn[id]{grid-column:1/-1;flex-direction:row!important}
+#shopStatus{order:0;grid-column:1/-1;padding:12px;border-radius:16px;font-weight:800;text-align:center;background:#dcfce7;color:#14532d;animation:pulse 2s infinite}
+#shopStatus[hidden]{display:none}#shopStatus.closed{background:#fee2e2;color:#7f1d1d}
+@keyframes pulse{50%{transform:scale(1.02)}}
+#toolFab{position:fixed!important;top:8px;right:132px;z-index:900;border:0;border-radius:99px;padding:9px 12px;background:#0b1230;color:#fff}
+.tc-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tc-grid button{display:flex;flex-direction:column;gap:6px;align-items:center;text-align:center;font-size:14px;box-shadow:inset 0 -5px 0 #818cf8,0 8px 18px #0005;animation:pop .35s ease backwards}
+.tc-grid button:nth-child(2n){animation-delay:.07s}.tc-grid b{font-size:28px}
+
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -5093,8 +5098,8 @@ function gate() {
 }
 function adminLogin() {
   screen("Admin login"); const a = field("Admin email", "email"), p = field("Password", "password");
-  el("button", "Log in", () => auth.signInWithEmailAndPassword(a.value.trim(), p.value).then(close, fail));
-  el("button", "‹ Back", gate);
+  el("button", "Log in", () => auth.signInWithEmailAndPassword(a.value.trim(), p.value).then(() => setTimeout(dash, 900), fail));
+  el("button", "Close", close);
 }
 function login(type) {
   screen(type === "shopkeeper" ? "Shopkeeper account" : "My khata account");
@@ -5109,7 +5114,7 @@ function login(type) {
       location.reload();
     } catch (e) { fail(e); }
   });
-  el("button", "‹ Back", gate);
+  el("button", "Close", close);
 }
 async function khata(uid, name) {
   screen(name);
@@ -5153,24 +5158,59 @@ async function accept(o) {
     const k = "triplea_accepted_bills_v1", list = JSON.parse(localStorage.getItem(k) || "[]");
     list.unshift({ ...o.bill, acceptedAt: new Date().toLocaleString("en-IN") });
     localStorage.setItem(k, JSON.stringify(list));
-    dash();
   } catch (e) { fail(e); }
 }
+let shopOpen = true;
+function tiles(list) {
+  const g = el("div"); g.className = "tc-grid";
+  list.forEach(([icon, text, fn]) => { const t = document.createElement("button"), i = document.createElement("b"); t.type = "button"; i.textContent = icon; t.append(i, text); t.onclick = fn; g.appendChild(t); });
+}
+const use = id => () => { close(); document.getElementById(id).click(); };
 function dash() {
-  screen("Admin dashboard");
-  el("button", "📒 Accounts and khata", people);
-  el("button", "🔔 Turn on sound and notifications", () => { actx = new AudioContext(); window.Notification?.requestPermission(); beep(); });
+  screen("🛡️ Admin dashboard");
+  el("button", shopOpen ? "🟢 Shop is OPEN — tap to close" : "🔴 Shop is CLOSED — tap to open", () => db.doc("settings/shop").set({ open: !shopOpen }, { merge: true }).then(() => { shopOpen = !shopOpen; dash(); }, fail));
+  el("p", "Daily work");
+  tiles([["🔔", `New orders (${orders.length})`, ordersScreen], ["📒", "Accounts and khata", people], ["🗓️", "Day Book", use("endDayBtn")], ["🧾", "Saved bills", use("ownerBillsBtn")]]);
+  el("p", "Manage shop");
+  tiles([["✏️", "Add / edit items", use("manageCatalogBtn")], ["📦", "Add stock", use("manageStockBtn")], ["🖨️", "Print / PDF", use("printPdfBtn")], ["🔑", "Passwords", passwords]]);
+  el("p", "Settings");
+  tiles([["🔊", "Turn on alerts", () => { actx = new AudioContext(); window.Notification?.requestPermission(); beep(); }], ["🚪", "Log out", () => auth.signOut().then(() => location.reload())]]);
   el("button", "Close", close);
-  el("button", "Log out", () => auth.signOut().then(() => location.reload()));
-  el("h2", `New orders (${orders.length})`);
+}
+function passwords() {
+  screen("🔑 Change passwords");
+  el("p", "Shopkeeper button");
+  const s1 = field("New shopkeeper password (6+ characters)", "password");
+  el("button", "Save shopkeeper password", async () => {
+    if (s1.value.length < 6) return alert("Use at least 6 characters");
+    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s1.value));
+    const shopHash = [...new Uint8Array(buf)].map(x => x.toString(16).padStart(2, "0")).join("");
+    db.doc("settings/shop").set({ shopHash }, { merge: true }).then(() => { alert("Shopkeeper password changed"); dash(); }, fail);
+  });
+  el("p", "Admin button");
+  const old = field("Current admin password", "password"), nw = field("New admin password (8+ characters)", "password");
+  el("button", "Save admin password", async () => {
+    if (nw.value.length < 8) return alert("Use at least 8 characters");
+    try {
+      const u = auth.currentUser;
+      await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email, old.value));
+      await u.updatePassword(nw.value); alert("Admin password changed"); dash();
+    } catch (e) { fail(e); }
+  });
+  el("button", "‹ Back", dash);
+}
+function ordersScreen() {
+  screen(`New orders (${orders.length})`);
+  if (!orders.length) el("p", "No new orders.");
   orders.forEach(o => {
     const c = el("div"); c.className = "tc-card";
     const p = document.createElement("div"); p.style.whiteSpace = "pre-line";
     p.textContent = `${o.name} · ${money(o.bill.totalSp)}\n` + (o.bill.rows || []).map(r => `${r.qty} × ${r.name} ${r.size}`).join("\n");
-    const b = document.createElement("button"); b.textContent = "✅ Accept"; b.onclick = () => accept(o);
+    const y = document.createElement("button"); y.textContent = "✅ Accept"; y.onclick = () => accept(o).then(ordersScreen);
     const x = document.createElement("button"); x.textContent = "✖ Reject"; x.onclick = () => confirm("Reject this order?") && db.doc("orders/" + o.id).update({ status: "rejected" }).then(dash, fail);
-    c.append(p, b, x);
+    c.append(p, y, x);
   });
+  el("button", "‹ Back", dash);
 }
 function beep() {
   if (!actx) return;
@@ -5186,6 +5226,16 @@ function account() {
   el("button", "Log out", () => auth.signOut().then(() => { localStorage.removeItem("tc_role"); location.reload(); }));
 }
 fab.onclick = account;
+document.getElementById("adminBtn").onclick = () => admin ? dash() : adminLogin();
+db.doc("settings/shop").onSnapshot(d => {
+  const x = d.data() || {}, b = document.getElementById("shopStatus");
+  shopOpen = x.open !== false; window.shopHash = x.shopHash;
+  b.hidden = false; b.classList.toggle("closed", !shopOpen);
+  b.textContent = shopOpen ? "🟢 Shop is OPEN" : "🔴 Shop is CLOSED";
+  let sk = document.getElementById("skStatus");
+  if (!sk) { sk = document.createElement("div"); sk.id = "skStatus"; sk.style.fontWeight = "800"; document.querySelector(".sk-modal-card").prepend(sk); }
+  sk.textContent = b.textContent;
+}, e => console.warn(e));
 auth.onAuthStateChanged(async user => {
   stop?.(); stop = null; me = null; admin = false;
   try {
@@ -5197,7 +5247,6 @@ auth.onAuthStateChanged(async user => {
   document.body.classList.toggle("is-admin", admin);
   document.body.classList.toggle("is-shop", !!(me && me.approved && me.type === "shopkeeper"));
   fab.textContent = admin ? "🔔 Dashboard" : me ? "👤 " + me.name : "👤 Account";
-  if (!user && !localStorage.getItem("tc_role")) gate();
   if (admin) stop = db.collection("orders").where("status", "==", "new").onSnapshot(q => {
     orders = q.docs.map(d => ({ id: d.id, ...d.data() }));
     const fresh = seen && orders.find(o => !seen.has(o.id));
@@ -5206,7 +5255,7 @@ auth.onAuthStateChanged(async user => {
     if (fresh) {
       beep(); document.title = "🔔 New order";
       if (window.Notification?.permission === "granted") try { new Notification("New order from " + fresh.name); } catch (e) {}
-      dash();
+      ordersScreen();
     }
   }, fail);
 });
