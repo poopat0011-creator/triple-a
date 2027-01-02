@@ -1155,10 +1155,10 @@
             <button class="lang-btn" type="button" data-lang="ur">اردو</button>
             <button class="lang-btn" type="button" data-lang="ks">کٲشُر</button>
           </div>
-          <button id="shopkeeperPortalBtn" class="shopkeeper-btn i18n" type="button" data-en="Shopkeeper" data-ur="دکاندار" data-ks="دُکاندار">Shopkeeper</button>
+          <button id="shopkeeperPortalBtn" class="shopkeeper-btn i18n" type="button" data-en="Wholesale Shop" data-ur="دکاندار" data-ks="دُکاندار">Wholesale Shop</button>
           <button id="manageCatalogBtn" class="owner-btn i18n" type="button" data-en="Add / Edit Item" data-ur="آئٹم شامل/ترمیم" data-ks="سامان جمع/تبدیل">Add / Edit Item</button>
           <button id="ownerBillsBtn" class="bills-btn i18n" type="button" data-en="Saved Bills" data-ur="محفوظ بل" data-ks="محفوظ بل">Saved Bills</button>
-          <button id="adminBtn" type="button">Admin</button>
+          <button id="adminBtn" type="button">Owner Panel</button>
 <div id="shopStatus" hidden></div>
 <button id="menuBtn" type="button" class="daybook-btn" aria-expanded="false">Tools</button>
 <button id="endDayBtn" class="daybook-btn i18n" type="button" data-en="Day Book" data-ur="ڈے بک" data-ks="ڈے بک">Day Book</button>
@@ -1863,9 +1863,12 @@
   <div id="waBar">
     <div class="wa-summary" id="waSummary">0 items • <span>₹0</span></div>
     <div class="wa-actions">
-      <button id="waClearBtn" class="wa-clear-btn i18n" type="button" data-en="Reset" data-ur="صاف" data-ks="صاف">Reset</button>
-      <button id="waBillBtn" class="wa-bill-btn i18n" type="button" data-en="View Bill" data-ur="بل دیکھیں" data-ks="بل وُچھِو">View Bill</button>
-      <button id="waSendBtn" class="wa-send-btn i18n" type="button" data-en="Request Bill" data-ur="بل کی درخواست" data-ks="بل درخواست">Request Bill</button>
+      <button id="waClearBtn" class="wa-clear-btn i18n" type="button" data-en="🗑️ Clear cart" data-ur="صاف" data-ks="صاف">🗑️ Clear cart
+</button>
+      <button id="waBillBtn" class="wa-bill-btn i18n" type="button" data-en="🧾 Preview bill" data-ur="بل دیکھیں" data-ks="بل وُچھِو">🧾 Preview bill
+</button>
+      <button id="waSendBtn" class="wa-send-btn i18n" type="button" data-en="✅ Place order" data-ur="بل کی درخواست" data-ks="بل درخواست">✅ Place order
+</button>
     </div>
   </div>
 
@@ -2331,14 +2334,15 @@ function generateBillCanvas(data) {
   const text = (t, x, size, bold, align) => { g.font = (bold ? "bold " : "") + size + "px sans-serif"; g.textAlign = align || "left"; g.fillText(String(t), x, y); };
   const line = () => { g.fillRect(pad, y, W - pad * 2, 2); y += 30; };
   const money = n => "₹" + Number(n || 0).toFixed(2);
-  y = 56; text("TRIPLEA", W / 2, 46, true, "center");
-  y += 34; text("CASH MEMO / BILL", W / 2, 22, false, "center");
-  y += 22; line();
+  g.fillRect(pad, 12, W - pad * 2, 104); g.fillStyle = "#fff";
+  y = 68; text("TRIPLEA", W / 2, 48, true, "center");
+  y += 32; text("★ CASH MEMO ★", W / 2, 22, true, "center");
+  g.fillStyle = "#000"; y = 150;
   text("Bill: " + (data.billNo || ""), pad, 22, true); y += 30;
   text("Date: " + (data.date || ""), pad, 22); y += 20; line();
   text("ITEM", pad, 20, true); text("AMOUNT", W - pad, 20, true, "right"); y += 14; line();
-  rows.forEach(r => {
-    let name = `${r.name} ${r.size || ""}`.trim();
+  rows.forEach((r, n) => {
+    let name = `${n + 1}. ${r.name} ${r.size || ""}`.trim();
     g.font = "bold 23px sans-serif";
     while (g.measureText(name).width > W - pad * 2 && name.length > 4) name = name.slice(0, -2) + "…";
     text(name, pad, 23, true); y += 30;
@@ -2347,7 +2351,7 @@ function generateBillCanvas(data) {
   });
   y -= 14; line();
   text("Total items: " + (data.totalQty || 0), pad, 22); y += 44;
-  text("TOTAL", pad, 34, true); text(money(data.totalSp), W - pad, 34, true, "right"); y += 38;
+  g.lineWidth = 4; g.strokeRect(pad, y - 38, W - pad * 2, 56); text("TOTAL", pad + 12, 34, true); text(money(data.totalSp), W - pad - 12, 34, true, "right"); y += 56;
   const saved = rows.reduce((a, r) => a + (r.mrp && r.sp != null ? Math.max(0, r.mrp - r.sp) * (r.qty || 1) : 0), 0);
   if (saved > 0) { text("You saved " + money(saved), W / 2, 24, true, "center"); y += 30; }
   line();
@@ -5155,7 +5159,7 @@ function watchOrders() {
     orders = q.docs.map(d => ({ id: d.id, ...d.data() }));
     const fresh = seen && orders.find(o => !seen.has(o.id));
     seen = new Set(orders.map(o => o.id));
-    document.getElementById("adminBtn").textContent = `Admin (${orders.length} new)`;
+    document.getElementById("adminBtn").textContent = `Owner Panel (${orders.length} new)`;
     if (fresh) {
       beep(); document.title = "🔔 New order";
       if (window.Notification?.permission === "granted") try { new Notification("New order from " + fresh.name); } catch (e) {}
@@ -5365,6 +5369,51 @@ window.addEventListener("afterprint", () => document.body.classList.remove("rece
   });
   add();
   ["catalog", "skCatalogSections"].forEach(id => { const n = document.getElementById(id); if (n) new MutationObserver(add).observe(n, { childList: true, subtree: true }); });
+})();
+</script>
+<button type="button" id="darkFab" aria-label="Dark mode"></button><button type="button" id="shareBillFab" hidden>📤 Share bill</button>
+<style>
+html:has(.modal-backdrop:not(.hidden)),html:has(.modal-backdrop:not(.hidden)) body,html:has(#tc:not([hidden])),html:has(#tc:not([hidden])) body,html:has(#selSheet:not([hidden])),html:has(#selSheet:not([hidden])) body{overflow:hidden!important}
+.modal-backdrop,#tc,.sel-card{overscroll-behavior:contain;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#darkFab{position:fixed!important;top:8px;right:182px;z-index:900;width:42px;height:42px;border:0;border-radius:50%!important;background:#0b1230;color:#fff;font-size:18px;box-shadow:0 6px 14px #0005}
+#darkFab::before{content:"🌙"}html.dark #darkFab::before{content:"☀️"}
+html:has(.modal-backdrop:not(.hidden)) :is(#darkFab,#toolFab,#tcFab){display:none}
+#shareBillFab{position:fixed!important;left:12px;bottom:calc(140px + env(safe-area-inset-bottom,0px));z-index:100001;border:0;border-radius:99px;padding:13px 18px;font-weight:800;color:#fff;background:#15803d;box-shadow:0 10px 24px #0006}
+#shareBillFab[hidden]{display:none}
+#repeatBtn{width:100%;margin-top:10px;border:0;border-radius:12px;padding:12px;font-weight:800;background:#f59e0b;color:#111}
+</style>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  $("darkFab").onclick = () => $("darkBtn").click();
+  $("darkBtn").hidden = true;
+  const share = $("shareBillFab");
+  share.onclick = () => window.__lastBill.toBlob(async blob => {
+    const file = new File([blob], "triplea-bill.png", { type: "image/png" });
+    try {
+      if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file] });
+      else { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); }
+    } catch (e) {}
+  });
+  new MutationObserver(() => { share.hidden = $("printFab").hidden; }).observe($("printFab"), { attributes: true });
+  // hide bill buttons once the bill screen is closed
+  document.addEventListener("click", e => {
+    if (e.target.closest("button") && /^\W*close/i.test(e.target.closest("button").textContent.trim())) $("printFab").hidden = true;
+  });
+  // repeat last order
+  const rows = () => [...document.querySelectorAll("#catalog .product-row")];
+  $("waSendBtn").addEventListener("click", () => {
+    const last = {}; rows().forEach(tr => { const q = Number(tr.querySelector(".qty-val")?.textContent); if (q > 0) last[tr.dataset.id] = q; });
+    if (Object.keys(last).length) try { localStorage.setItem("tc_last_order", JSON.stringify(last)); } catch (e) {}
+  }, true);
+  const again = document.createElement("button"); again.type = "button"; again.id = "repeatBtn"; again.textContent = "🔁 Add my last order again";
+  again.onclick = () => {
+    let last = {}; try { last = JSON.parse(localStorage.getItem("tc_last_order") || "{}"); } catch (e) {}
+    if (!Object.keys(last).length) return alert("No earlier order on this phone yet.");
+    rows().forEach(tr => { for (let i = 0; i < (last[tr.dataset.id] || 0); i++) tr.querySelectorAll(".qty-btn")[1]?.click(); });
+    $("selSheet").hidden = true; alert("Your last order was added. Check it in My items.");
+  };
+  $("toolPanel").appendChild(again);
 })();
 </script>
 </body>
