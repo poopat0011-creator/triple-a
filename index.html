@@ -2323,204 +2323,40 @@ let lastBillBlob = null;
 let lastBillFilename = "triple-a-bill.png";
 
 function generateBillCanvas(data) {
-  const width = 760;
-  const rowH = 54;
-  const headerH = 196;
-  const colHeaderH = 40;
-  const rowsH = data.rows.length * rowH;
-  const totalsH = 175;
-  const footerH = 72;
-  const height = headerH + colHeaderH + rowsH + totalsH + footerH;
-
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext("2d");
-
-  // White paper background
-  ctx.fillStyle = "#ffffff";
-  ctx.fillRect(0, 0, width, height);
-
-  // Subtle border frame
-  ctx.strokeStyle = "#122923";
-  ctx.lineWidth = 6;
-  ctx.strokeRect(10, 10, width - 20, height - 20);
-
-  // Top Header Banner
-  ctx.fillStyle = "#122923";
-  ctx.fillRect(10, 10, width - 20, 108);
-  ctx.fillStyle = "#b8893a";
-  ctx.fillRect(10, 118, width - 20, 6);
-
-  ctx.textAlign = "center";
-  ctx.fillStyle = "#e8cf9c";
-  ctx.font = "bold 14px Arial, sans-serif";
-  ctx.fillText("OFFICIAL TAX / ORDER INVOICE", width / 2, 42);
-  ctx.fillStyle = "#ffffff";
-  ctx.font = "bold 30px Georgia, serif";
-  ctx.fillText("TRIPLE-A", width / 2, 78);
-  ctx.fillStyle = "#cfe0da";
-  ctx.font = "14px Arial, sans-serif";
-  ctx.fillText("developed by Kirman Hilal  •  Verified Uneditable Bill Photo", width / 2, 102);
-
-  // Bill No, Date/Time, Customer Name & Payment Mode
-  ctx.textAlign = "left";
-  ctx.fillStyle = "#1c221f";
-  ctx.font = "bold 16px Arial, sans-serif";
-  ctx.fillText(`Bill No: ${data.billNo}`, 34, 148);
-  ctx.textAlign = "right";
-  ctx.font = "14px Arial, sans-serif";
-  ctx.fillStyle = "#5d544b";
-  ctx.fillText(`Date & Time: ${data.date}`, width - 34, 148);
-
-  ctx.textAlign = "left";
-  ctx.fillStyle = "#122923";
-  ctx.font = "bold 16px Arial, sans-serif";
-  ctx.fillText(`Customer: ${data.customerName || "Walk-in Customer"}`, 34, 178);
-
-  const isKhata = (data.paymentMode || "").toLowerCase().includes("khatabook") || (data.paymentMode || "").toLowerCase().includes("pending");
-  ctx.textAlign = "right";
-  ctx.font = "bold 15px Arial, sans-serif";
-  ctx.fillStyle = isKhata ? "#b45309" : "#0f5132";
-  ctx.fillText(`Payment: ${data.paymentMode || "Cash"}`, width - 34, 178);
-
-  // Column Headers
-  let y = headerH + 14;
-  ctx.fillStyle = "#f2ede4";
-  ctx.fillRect(28, y, width - 56, colHeaderH);
-  ctx.strokeStyle = "#dfd6c7";
-  ctx.lineWidth = 1.5;
-  ctx.strokeRect(28, y, width - 56, colHeaderH);
-
-  ctx.fillStyle = "#122923";
-  ctx.font = "bold 14px Arial, sans-serif";
-  ctx.textAlign = "left";
-  ctx.fillText("ITEM / PACK SIZE", 42, y + 25);
-  ctx.textAlign = "center";
-  ctx.fillText("QTY", 440, y + 25);
-  ctx.textAlign = "right";
-  ctx.fillText("RATE", 570, y + 25);
-  ctx.fillText("AMOUNT", width - 42, y + 25);
-
-  y += colHeaderH;
-
-  // Item Rows
-  data.rows.forEach((r, idx) => {
-    if (idx % 2 === 1) {
-      ctx.fillStyle = "#faf8f4";
-      ctx.fillRect(28, y, width - 56, rowH);
-    }
-    ctx.strokeStyle = "#ebe4d8";
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(28, y + rowH);
-    ctx.lineTo(width - 28, y + rowH);
-    ctx.stroke();
-
-    ctx.textAlign = "left";
-    ctx.fillStyle = "#16221e";
-    ctx.font = "bold 16px Arial, sans-serif";
-    ctx.fillText(`${idx + 1}. ${r.name}`, 42, y + 23);
-
-    ctx.fillStyle = "#6e655b";
-    ctx.font = "13px Arial, sans-serif";
-    const mrpSub = r.mrp !== null ? `  |  MRP: ₹${r.mrp}` : "";
-    ctx.fillText(`Size: ${r.size}${mrpSub}`, 42, y + 43);
-
-    ctx.textAlign = "center";
-    ctx.fillStyle = "#1c221f";
-    ctx.font = "bold 16px Arial, sans-serif";
-    ctx.fillText(`${r.qty}`, 440, y + 32);
-
-    ctx.textAlign = "right";
-    ctx.font = "15px Arial, sans-serif";
-    ctx.fillText(r.sp !== null ? `₹${r.sp}` : "TBD", 570, y + 32);
-
-    ctx.font = "bold 16px Arial, sans-serif";
-    ctx.fillStyle = "#0f5132";
-    ctx.fillText(r.lineTotal !== null ? `₹${r.lineTotal}` : "TBD", width - 42, y + 32);
-
-    y += rowH;
+  const W = 576, pad = 16, rows = data.rows || [];
+  const c = document.createElement("canvas"); c.width = W; c.height = 560 + rows.length * 78;
+  const g = c.getContext("2d");
+  g.fillStyle = "#fff"; g.fillRect(0, 0, W, c.height); g.fillStyle = "#000";
+  let y = 20;
+  const text = (t, x, size, bold, align) => { g.font = (bold ? "bold " : "") + size + "px sans-serif"; g.textAlign = align || "left"; g.fillText(String(t), x, y); };
+  const line = () => { g.fillRect(pad, y, W - pad * 2, 2); y += 30; };
+  const money = n => "₹" + Number(n || 0).toFixed(2);
+  y = 56; text("TRIPLEA", W / 2, 46, true, "center");
+  y += 34; text("CASH MEMO / BILL", W / 2, 22, false, "center");
+  y += 22; line();
+  text("Bill: " + (data.billNo || ""), pad, 22, true); y += 30;
+  text("Date: " + (data.date || ""), pad, 22); y += 20; line();
+  text("ITEM", pad, 20, true); text("AMOUNT", W - pad, 20, true, "right"); y += 14; line();
+  rows.forEach(r => {
+    let name = `${r.name} ${r.size || ""}`.trim();
+    g.font = "bold 23px sans-serif";
+    while (g.measureText(name).width > W - pad * 2 && name.length > 4) name = name.slice(0, -2) + "…";
+    text(name, pad, 23, true); y += 30;
+    text(`${r.qty || 1} × ${r.sp == null ? "-" : money(r.sp)}${r.mrp ? "   MRP " + money(r.mrp) : ""}`, pad, 20);
+    text(r.lineTotal == null ? "Pending" : money(r.lineTotal), W - pad, 23, true, "right"); y += 48;
   });
-
-  // Totals Section
-  y += 18;
-  ctx.strokeStyle = "#122923";
-  ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  ctx.moveTo(28, y);
-  ctx.lineTo(width - 28, y);
-  ctx.stroke();
-
-  y += 28;
-  ctx.textAlign = "left";
-  ctx.fillStyle = "#463f37";
-  ctx.font = "bold 16px Arial, sans-serif";
-  ctx.fillText("Total Quantity:", 42, y);
-  ctx.textAlign = "right";
-  ctx.fillText(`${data.totalQty} units`, width - 42, y);
-
-  if (data.totalMrp > 0) {
-    y += 28;
-    ctx.textAlign = "left";
-    ctx.fillStyle = "#5d544b";
-    ctx.font = "15px Arial, sans-serif";
-    ctx.fillText("Total MRP:", 42, y);
-    ctx.textAlign = "right";
-    ctx.fillText(`₹${data.totalMrp}`, width - 42, y);
-  }
-
-  if (data.extraOff && data.extraOff > 0) {
-    y += 28;
-    ctx.textAlign = "left";
-    ctx.fillStyle = "#b45309";
-    ctx.font = "bold 15px Arial, sans-serif";
-    ctx.fillText("Extra Off (Owner Approved):", 42, y);
-    ctx.textAlign = "right";
-    ctx.fillText(`− ₹${data.extraOff}`, width - 42, y);
-  }
-  if (data.totalSavings > 0) {
-    y += 28;
-    ctx.textAlign = "left";
-    ctx.fillStyle = "#15803d";
-    ctx.font = "bold 16px Arial, sans-serif";
-    ctx.fillText("Total Discount / Savings:", 42, y);
-    ctx.textAlign = "right";
-    ctx.fillText(`− ₹${data.totalSavings}`, width - 42, y);
-  }
-
-  y += 20;
-  ctx.fillStyle = "#eef7f1";
-  ctx.fillRect(28, y, width - 56, 48);
-  ctx.strokeStyle = "#15803d";
-  ctx.lineWidth = 2;
-  ctx.strokeRect(28, y, width - 56, 48);
-
-  ctx.textAlign = "left";
-  ctx.fillStyle = "#0f5132";
-  ctx.font = "bold 21px Georgia, serif";
-  ctx.fillText("GRAND TOTAL", 44, y + 32);
-  ctx.textAlign = "right";
-  ctx.font = "bold 22px Arial, sans-serif";
-  ctx.fillText(`₹${data.totalSp}${data.hasPending ? " (+ TBD)" : ""}`, width - 44, y + 32);
-
-  // Subtle Watermark / Footer
-  ctx.textAlign = "center";
-  ctx.fillStyle = "#6e655b";
-  ctx.font = "italic 13px Georgia, serif";
-  ctx.fillText("Thank you for shopping at TRIPLE-A!", width / 2, height - 38);
-  ctx.fillStyle = "#9e9386";
-  ctx.font = "11px Arial, sans-serif";
-  if (data.requestedExtraDisc && (!data.extraOff || data.extraOff <= 0)) {
-    ctx.fillStyle = "#b45309";
-    ctx.font = "bold 12px Arial, sans-serif";
-    ctx.fillText("Note: Customer requested extra discount (pending owner approval)", width / 2, height - 54);
-  }
-  ctx.fillStyle = "#9e9386";
-  ctx.font = "11px Arial, sans-serif";
-  ctx.fillText("System-generated uneditable bill photo  •  developed by Kirman Hilal", width / 2, height - 20);
-
-  return canvas;
+  y -= 14; line();
+  text("Total items: " + (data.totalQty || 0), pad, 22); y += 44;
+  text("TOTAL", pad, 34, true); text(money(data.totalSp), W - pad, 34, true, "right"); y += 38;
+  const saved = rows.reduce((a, r) => a + (r.mrp && r.sp != null ? Math.max(0, r.mrp - r.sp) * (r.qty || 1) : 0), 0);
+  if (saved > 0) { text("You saved " + money(saved), W / 2, 24, true, "center"); y += 30; }
+  line();
+  text("Thank you, visit again!", W / 2, 24, true, "center"); y += 30;
+  const out = document.createElement("canvas"); out.width = W; out.height = y;
+  out.getContext("2d").drawImage(c, 0, 0);
+  window.__lastBill = out;
+  const p = document.getElementById("printFab"); if (p) p.hidden = false;
+  return out;
 }
 
 function openBillModal() {
@@ -5053,7 +4889,7 @@ applyFilters(false);
 </script>
 <div id="tc" hidden><div class="tc-box"></div></div>
 <button type="button" id="toolFab" aria-label="Tools" onclick="document.getElementById('menuBtn').click()">⚙️</button>
-<button type="button" id="tcFab">👤 Account</button>
+<button type="button" id="tcFab">📒 My Khata</button>
 <style>
 #tc{position:fixed;inset:0;z-index:9000;background:linear-gradient(160deg,#0b1230,#0f3d33);overflow:auto;padding:24px 16px;font-family:system-ui,sans-serif}
 #tc[hidden]{display:none}.tc-box{max-width:460px;margin:auto;color:#111a3a;display:flex;flex-direction:column;gap:12px}
@@ -5164,8 +5000,21 @@ async function khata(uid, name) {
   } catch (e) { fail(e); }
   if (admin) el("button", "‹ Customers", people); else el("button", "Close", close);
 }
+function addPerson() {
+  screen("Add person to khata");
+  const n = field("Name"), ph = field("Phone (optional)", "tel"), t = el("select");
+  t.add(new Option("General customer", "customer")); t.add(new Option("Shopkeeper", "shopkeeper"));
+  el("button", "Save", e => {
+    if (!n.value.trim()) return alert("Enter a name");
+    e.target.disabled = true;
+    db.collection("users").add({ name: n.value.trim().slice(0, 60), phone: ph.value.trim(), type: t.value, approved: true, manual: true })
+      .then(r => khata(r.id, n.value.trim()), x => { e.target.disabled = false; fail(x); });
+  });
+  el("button", "‹ Back", people);
+}
 async function people() {
   screen("Accounts and khata");
+  el("button", "➕ Add person manually", addPerson);
   try {
     (await db.collection("users").get()).forEach(d => {
       const u = d.data();
@@ -5246,7 +5095,13 @@ function beep() {
 }
 function account() {
   if (admin) return unlocked ? dash() : adminLogin();
-  if (!me) return login("customer");
+  if (!me) {
+    screen("📒 My Khata");
+    el("button", "🛍️ Customer — log in or create account", () => login("customer"));
+    el("button", "🏪 Shopkeeper — log in or create account", () => login("shopkeeper"));
+    el("button", "Close", close);
+    return;
+  }
   screen(me.name);
   if (me.approved) el("button", "📒 My khata", () => khata(auth.currentUser.uid, me.name));
   else el("p", "Your account is waiting for the shop’s approval.");
@@ -5288,7 +5143,7 @@ auth.onAuthStateChanged(async user => {
   } catch (e) { console.warn(e); }
   document.body.classList.toggle("is-admin", admin);
   document.body.classList.toggle("is-shop", !!(me && me.approved && me.type === "shopkeeper"));
-  fab.textContent = admin ? "🔔 Dashboard" : me ? "👤 " + me.name : "👤 Account";
+  fab.textContent = admin ? "🔔 Dashboard" : me ? "👤 " + me.name : "📒 My Khata";
   if (admin) watchOrders();
 });
 const nativeSet = Storage.prototype.setItem, PK = "triplea_pending_bill_requests_v1";
@@ -5430,6 +5285,20 @@ window.addEventListener("popstate", e => {
   });
   new MutationObserver(fill).observe(list, { childList: true, subtree: true }); fill();
 })();
+</script>
+<button type="button" id="printFab" hidden>🖨️ Print receipt</button><div id="receipt"></div>
+<style>
+#printFab{position:fixed!important;left:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:100001;border:0;border-radius:99px;padding:13px 18px;font-weight:800;color:#fff;background:#0b1230;box-shadow:0 10px 24px #0006}
+#printFab[hidden],#receipt{display:none}
+@media print{ body.receipt>*:not(#receipt){display:none!important} html,body.receipt{margin:0!important;padding:0!important;background:#fff!important;filter:none!important} body.receipt #receipt{display:block!important} #receipt img{width:72mm;display:block;filter:none!important} @page{margin:0} }
+</style>
+<script>
+document.getElementById("printFab").onclick = () => {
+  const box = document.getElementById("receipt"), img = new Image();
+  img.onload = () => { box.replaceChildren(img); document.body.classList.add("receipt"); window.print(); };
+  img.src = window.__lastBill.toDataURL("image/png");
+};
+window.addEventListener("afterprint", () => document.body.classList.remove("receipt"));
 </script>
 </body>
 </html>
