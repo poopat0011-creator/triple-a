@@ -5086,7 +5086,7 @@ const el = (tag, text, fn) => { const e = document.createElement(tag); if (text)
 const field = (ph, type = "text") => { const i = el("input"); i.placeholder = ph; i.type = type; return i; };
 const screen = title => { box.textContent = ""; ov.hidden = false; el("h2", title); };
 const close = () => { ov.hidden = true; };
-const fail = e => alert("Not done: " + (e.code || e.message));
+const fail = e => alert(e.code === "permission-denied" ? "Permission denied. Publish the latest firestore-rules.txt in Firestore → Rules, and check that your UID is in the admins collection." : "Not done: " + (e.code || e.message));
 const money = n => "₹" + Number(n || 0).toFixed(2);
 const mail = phone => phone.replace(/\D/g, "").slice(-10) + "@triplea.app";
 
@@ -5096,9 +5096,28 @@ function gate() {
   el("button", "🏪 Shopkeeper — wholesale login", () => login("shopkeeper"));
   el("button", "🔐 Admin", adminLogin);
 }
+async function openAdmin() {
+  const u = auth.currentUser;
+  if (!u) return adminLogin();
+  screen("Checking admin access…");
+  let why = "No document with this ID exists in the admins collection.";
+  try { admin = (await db.doc("admins/" + u.uid).get()).exists; }
+  catch (e) { admin = false; why = "Firebase refused the check (" + (e.code || e.message) + "). Publish the latest rules."; }
+  document.body.classList.toggle("is-admin", admin);
+  if (admin) { watchOrders(); return dash(); }
+  screen("⚠️ Admin setup is not complete");
+  el("p", why);
+  el("p", "Logged in as: " + (u.email || ""));
+  el("p", "Your UID (use it as the Document ID in admins):");
+  const i = field("UID"); i.value = u.uid; i.readOnly = true;
+  el("button", "📋 Copy UID", () => navigator.clipboard.writeText(u.uid).then(() => alert("Copied"), () => { i.select(); }));
+  el("button", "🔄 Check again", openAdmin);
+  el("button", "Log out", () => auth.signOut().then(() => location.reload()));
+  el("button", "Close", close);
+}
 function adminLogin() {
   screen("Admin login"); const a = field("Admin email", "email"), p = field("Password", "password");
-  el("button", "Log in", () => auth.signInWithEmailAndPassword(a.value.trim(), p.value).then(() => setTimeout(dash, 900), fail));
+  el("button", "Log in", () => auth.signInWithEmailAndPassword(a.value.trim(), p.value).then(openAdmin, fail));
   el("button", "Close", close);
 }
 function login(type) {
@@ -5225,8 +5244,22 @@ function account() {
   el("button", "Close", close);
   el("button", "Log out", () => auth.signOut().then(() => { localStorage.removeItem("tc_role"); location.reload(); }));
 }
+function watchOrders() {
+  if (stop) return;
+  stop = db.collection("orders").where("status", "==", "new").onSnapshot(q => {
+    orders = q.docs.map(d => ({ id: d.id, ...d.data() }));
+    const fresh = seen && orders.find(o => !seen.has(o.id));
+    seen = new Set(orders.map(o => o.id));
+    fab.textContent = `🔔 Dashboard (${orders.length})`;
+    if (fresh) {
+      beep(); document.title = "🔔 New order";
+      if (window.Notification?.permission === "granted") try { new Notification("New order from " + fresh.name); } catch (e) {}
+      ordersScreen();
+    }
+  }, fail);
+}
 fab.onclick = account;
-document.getElementById("adminBtn").onclick = () => admin ? dash() : adminLogin();
+document.getElementById("adminBtn").onclick = () => admin ? dash() : auth.currentUser ? openAdmin() : adminLogin();
 db.doc("settings/shop").onSnapshot(d => {
   const x = d.data() || {}, b = document.getElementById("shopStatus");
   shopOpen = x.open !== false; window.shopHash = x.shopHash;
@@ -5247,17 +5280,7 @@ auth.onAuthStateChanged(async user => {
   document.body.classList.toggle("is-admin", admin);
   document.body.classList.toggle("is-shop", !!(me && me.approved && me.type === "shopkeeper"));
   fab.textContent = admin ? "🔔 Dashboard" : me ? "👤 " + me.name : "👤 Account";
-  if (admin) stop = db.collection("orders").where("status", "==", "new").onSnapshot(q => {
-    orders = q.docs.map(d => ({ id: d.id, ...d.data() }));
-    const fresh = seen && orders.find(o => !seen.has(o.id));
-    seen = new Set(orders.map(o => o.id));
-    fab.textContent = `🔔 Dashboard (${orders.length})`;
-    if (fresh) {
-      beep(); document.title = "🔔 New order";
-      if (window.Notification?.permission === "granted") try { new Notification("New order from " + fresh.name); } catch (e) {}
-      ordersScreen();
-    }
-  }, fail);
+  if (admin) watchOrders();
 });
 const nativeSet = Storage.prototype.setItem, PK = "triplea_pending_bill_requests_v1";
 Storage.prototype.setItem = function (k, v) {
@@ -5273,6 +5296,21 @@ Storage.prototype.setItem = function (k, v) {
   });
 };
 })();
+</script>
+<style>
+#tc:not([hidden]){animation:tcfade .25s ease}
+.tc-box>*{animation:tcup .4s cubic-bezier(.2,.9,.3,1.3) backwards}
+.tc-box>*:nth-child(2){animation-delay:.05s}.tc-box>*:nth-child(3){animation-delay:.1s}.tc-box>*:nth-child(4){animation-delay:.15s}.tc-box>*:nth-child(n+5){animation-delay:.2s}
+@keyframes tcfade{from{opacity:0}}@keyframes tcup{from{opacity:0;transform:translateY(28px) scale(.94)}}
+.tc-grid b{display:inline-block;animation:float 2.6s ease-in-out infinite}@keyframes float{50%{transform:translateY(-5px)}}
+button{transition:transform .15s}button:active{transform:scale(.93)!important}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(90px + env(safe-area-inset-bottom,0px));max-width:420px;margin:auto;z-index:100000;background:#0b1230;color:#fff;padding:14px 16px;border-radius:16px;border-left:6px solid #34d399;font:600 14px system-ui;box-shadow:0 10px 30px #0007;animation:tcup .35s ease}
+#toast[hidden]{display:none}
+</style><div id="toast" role="alert" hidden></div>
+<script>
+(() => { const t = document.getElementById("toast"); let h;
+window.alert = m => { t.textContent = m; t.hidden = false; clearTimeout(h); h = setTimeout(() => t.hidden = true, Math.min(9000, 2500 + String(m).length * 45)); };
+t.onclick = () => t.hidden = true; })();
 </script>
 </body>
 </html>
