@@ -4966,17 +4966,53 @@ function adminLogin() {
   p.focus();
 }
 function login(type) {
-  screen(type === "shopkeeper" ? "Shopkeeper account" : "My khata account");
-  const n = field("Name (new account only)"), ph = field("10-digit phone", "tel"), pin = field("6-digit PIN", "password");
-  const ok = () => /^\d{10}$/.test(ph.value) && pin.value.length >= 6 || (alert("Enter a 10-digit phone and a 6-digit PIN"), false);
-  el("button", "Log in", () => ok() && auth.signInWithEmailAndPassword(mail(ph.value), pin.value).then(close, fail));
-  el("button", "Create account", async () => {
-    if (!ok() || !n.value.trim()) return alert("Enter your name too");
+  screen(type === "shopkeeper" ? "🏪 Shopkeeper login" : "🛍️ Customer login");
+  const ph = field("10-digit phone", "tel"), pin = field("6-digit PIN", "password");
+  el("button", "Log in", () => auth.signInWithEmailAndPassword(mail(ph.value), pin.value).then(account, () => alert("Wrong phone or PIN. New here? Tap Create new account.")));
+  el("button", "✨ Create new account", () => signup(type));
+  el("button", "Close", close);
+}
+function signup(type) {
+  screen(type === "shopkeeper" ? "✨ New shopkeeper account" : "✨ New customer account");
+  const n = field("Your name"), ph = field("10-digit phone", "tel"), pin = field("Choose a 6-digit PIN", "password");
+  el("button", "Create my account", async () => {
+    if (!n.value.trim() || !/^\d{10}$/.test(ph.value) || pin.value.length < 6) return alert("Enter your name, a 10-digit phone and a 6-digit PIN");
     try {
-      const c = await auth.createUserWithEmailAndPassword(mail(ph.value), pin.value);
-      await db.doc("users/" + c.user.uid).set({ name: n.value.trim().slice(0, 60), phone: ph.value, type, approved: false });
-      location.reload();
+      let c;
+      try { c = await auth.createUserWithEmailAndPassword(mail(ph.value), pin.value); }
+      catch (e) { if (e.code !== "auth/email-already-in-use") throw e; c = await auth.signInWithEmailAndPassword(mail(ph.value), pin.value); }
+      const ref = db.doc("users/" + c.user.uid), old = await ref.get();
+      if (!old.exists) await ref.set({ name: n.value.trim().slice(0, 60), phone: ph.value, type, approved: false });
+      me = (await ref.get()).data(); admin = false; account();
     } catch (e) { fail(e); }
+  });
+  el("button", "‹ Back", () => login(type));
+}
+async function settle(bill, uid) {
+  screen("💰 Payment for " + bill.billNo);
+  el("h2", "Bill total: " + money(bill.totalSp));
+  let list = [];
+  try { (await db.collection("users").get()).forEach(d => list.push({ id: d.id, ...d.data() })); } catch (e) { fail(e); }
+  const who = el("select"); who.add(new Option("➕ New person (type name below)", ""));
+  list.forEach(u => who.add(new Option(`${u.name} ${u.phone || ""}`, u.id)));
+  if (list.some(u => u.id === uid)) who.value = uid;
+  const name = field("Name for new person"), paid = field("Amount paid now ₹", "number");
+  el("button", "Fully paid", () => { paid.value = bill.totalSp; });
+  el("button", "✅ Save", async e => {
+    const got = paid.value === "" ? NaN : Number(paid.value);
+    if (!(got >= 0 && got <= bill.totalSp)) return alert("Enter the amount paid, from 0 to " + bill.totalSp);
+    if (!who.value && got >= bill.totalSp) return close();
+    if (!who.value && !name.value.trim()) return alert("Choose a person or type a name");
+    e.target.disabled = true;
+    try {
+      const id = who.value || (await db.collection("users").add({ name: name.value.trim().slice(0, 60), phone: "", type: "customer", approved: true, manual: true })).id;
+      const col = db.collection(`users/${id}/entries`), batch = db.batch();
+      batch.set(col.doc(bill.billNo), { type: "purchase", amount: Number(bill.totalSp), note: bill.billNo, at: Date.now() });
+      if (got > 0) batch.set(col.doc(bill.billNo + "-paid"), { type: "payment", amount: got, note: bill.billNo, at: Date.now() });
+      await batch.commit();
+      alert(got < bill.totalSp ? "Saved in khata. Pending from this bill: " + money(bill.totalSp - got) : "Saved as paid");
+      close();
+    } catch (x) { e.target.disabled = false; fail(x); }
   });
   el("button", "Close", close);
 }
@@ -5029,12 +5065,12 @@ async function people() {
 async function accept(o) {
   const batch = db.batch();
   batch.update(db.doc("orders/" + o.id), { status: "accepted" });
-  if (o.uid && confirm("Add to this customer’s khata as credit?")) batch.set(db.doc(`users/${o.uid}/entries/${o.id}`), { type: "purchase", amount: o.bill.totalSp, note: o.bill.billNo, at: Date.now() });
   try {
     await batch.commit();
     const k = "triplea_accepted_bills_v1", list = JSON.parse(localStorage.getItem(k) || "[]");
     list.unshift({ ...o.bill, acceptedAt: new Date().toLocaleString("en-IN") });
-    localStorage.setItem(k, JSON.stringify(list));
+    nativeSet.call(localStorage, k, JSON.stringify(list));
+    setTimeout(() => settle(o.bill, o.uid), 0);
   } catch (e) { fail(e); }
 }
 let shopOpen = true;
@@ -5083,7 +5119,7 @@ function ordersScreen() {
     const c = el("div"); c.className = "tc-card";
     const p = document.createElement("div"); p.style.whiteSpace = "pre-line";
     p.textContent = `${o.name} · ${money(o.bill.totalSp)}\n` + (o.bill.rows || []).map(r => `${r.qty} × ${r.name} ${r.size}`).join("\n");
-    const y = document.createElement("button"); y.textContent = "✅ Accept"; y.onclick = () => accept(o).then(ordersScreen);
+    const y = document.createElement("button"); y.textContent = "✅ Accept"; y.onclick = () => accept(o);
     const x = document.createElement("button"); x.textContent = "✖ Reject"; x.onclick = () => confirm("Reject this order?") && db.doc("orders/" + o.id).update({ status: "rejected" }).then(dash, fail);
     c.append(p, y, x);
   });
@@ -5094,7 +5130,12 @@ function beep() {
   const o = actx.createOscillator(); o.frequency.value = 880; o.connect(actx.destination); o.start(); o.stop(actx.currentTime + .35);
 }
 function account() {
-  if (admin) return unlocked ? dash() : adminLogin();
+  if (!me && auth.currentUser?.email?.endsWith("@triplea.app") && !admin) {
+    screen("Finish your account"); const n = field("Your name");
+    el("button", "Save", () => n.value.trim() && db.doc("users/" + auth.currentUser.uid).set({ name: n.value.trim().slice(0, 60), phone: auth.currentUser.email.split("@")[0], type: "customer", approved: false }).then(() => location.reload(), fail));
+    el("button", "Log out", () => auth.signOut().then(() => location.reload()));
+    return;
+  }
   if (!me) {
     screen("📒 My Khata");
     el("button", "🛍️ Customer — log in or create account", () => login("customer"));
@@ -5114,7 +5155,7 @@ function watchOrders() {
     orders = q.docs.map(d => ({ id: d.id, ...d.data() }));
     const fresh = seen && orders.find(o => !seen.has(o.id));
     seen = new Set(orders.map(o => o.id));
-    fab.textContent = `🔔 Dashboard (${orders.length})`;
+    document.getElementById("adminBtn").textContent = `Admin (${orders.length} new)`;
     if (fresh) {
       beep(); document.title = "🔔 New order";
       if (window.Notification?.permission === "granted") try { new Notification("New order from " + fresh.name); } catch (e) {}
@@ -5143,14 +5184,17 @@ auth.onAuthStateChanged(async user => {
   } catch (e) { console.warn(e); }
   document.body.classList.toggle("is-admin", admin);
   document.body.classList.toggle("is-shop", !!(me && me.approved && me.type === "shopkeeper"));
-  fab.textContent = admin ? "🔔 Dashboard" : me ? "👤 " + me.name : "📒 My Khata";
+  fab.textContent = me ? "👤 " + me.name : "📒 My Khata";
   if (admin) watchOrders();
 });
 const nativeSet = Storage.prototype.setItem, PK = "triplea_pending_bill_requests_v1";
 Storage.prototype.setItem = function (k, v) {
   let before = [];
   if (k === PK) try { before = JSON.parse(this.getItem(k) || "[]").map(b => b.billNo); } catch (e) {}
+  let had = null;
+  if (k === "triplea_accepted_bills_v1") try { had = JSON.parse(this.getItem(k) || "[]").map(b => b.billNo); } catch (e) {}
   nativeSet.call(this, k, v);
+  if (had && admin) { const fresh = JSON.parse(v).filter(b => !had.includes(b.billNo)); if (fresh.length === 1) setTimeout(() => settle(fresh[0], null), 300); }
   if (k !== PK) return;
   JSON.parse(v).filter(b => !before.includes(b.billNo)).forEach(b => {
     const bill = { billNo: b.billNo, date: b.date || "", totalQty: Number(b.totalQty || 0), totalSp: Number(b.totalSp || 0), paymentMode: b.paymentMode || "Cash",
@@ -5299,6 +5343,29 @@ document.getElementById("printFab").onclick = () => {
   img.src = window.__lastBill.toDataURL("image/png");
 };
 window.addEventListener("afterprint", () => document.body.classList.remove("receipt"));
+</script>
+<style>
+.say{border:0;background:#e6f4f1;border-radius:50%!important;width:30px;height:30px;margin-left:8px;vertical-align:middle;padding:0}
+.say::before{content:"🔊";font-size:14px}
+</style>
+<script>
+(() => {
+  const add = () => document.querySelectorAll("#catalog .product-row, #skCatalogSections tbody tr").forEach(tr => {
+    const cell = tr.cells[1]; if (!cell || cell.querySelector(".say")) return;
+    const b = document.createElement("button"); b.type = "button"; b.className = "say"; b.setAttribute("aria-label", "Say the name");
+    cell.appendChild(b);
+  });
+  document.addEventListener("click", e => {
+    const b = e.target.closest(".say"); if (!b) return;
+    if (!window.speechSynthesis) return alert("This browser cannot speak. Try Google Chrome.");
+    const urdu = document.querySelector('.lang-seg .active')?.textContent.trim() !== "EN";
+    const u = new SpeechSynthesisUtterance(`${b.parentElement.innerText.trim()} ${b.closest("tr").cells[2].innerText}`);
+    u.lang = urdu ? "ur-PK" : "en-IN"; u.rate = .85;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  });
+  add();
+  ["catalog", "skCatalogSections"].forEach(id => { const n = document.getElementById(id); if (n) new MutationObserver(add).observe(n, { childList: true, subtree: true }); });
+})();
 </script>
 </body>
 </html>
